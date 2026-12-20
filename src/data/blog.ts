@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { notFound } from "next/navigation";
 import fs from "fs";
 import matter from "gray-matter";
 import path from "path";
@@ -38,33 +40,30 @@ export async function markdownToHTML(markdown: string) {
   return p.toString();
 }
 
-export async function getPost(slug: string) {
+const readPost = cache((slug: string) => {
+  if (!getMDXFiles("content").includes(slug + ".mdx")) notFound();
   const filePath = path.join("content", `${slug}.mdx`);
-  let source = fs.readFileSync(filePath, "utf-8");
-  const { content: rawContent, data: metadata } = matter(source);
-  const content = await markdownToHTML(rawContent);
-  return {
-    source: content,
-    metadata,
-    slug,
-  };
+  const { content, data } = matter(fs.readFileSync(filePath, "utf-8"));
+  return { content, metadata: data as Metadata };
+});
+
+export const getPost = cache(async (slug: string) => {
+  const { content, metadata } = readPost(slug);
+  return { source: await markdownToHTML(content), metadata };
+});
+
+export function getBlogPosts() {
+  return getMDXFiles("content").map((file) => {
+    const slug = path.basename(file, ".mdx");
+    return { slug, metadata: readPost(slug).metadata };
+  });
 }
 
-async function getAllPosts(dir: string) {
-  let mdxFiles = getMDXFiles(dir);
-  return Promise.all(
-    mdxFiles.map(async (file) => {
-      let slug = path.basename(file, path.extname(file));
-      let { metadata, source } = await getPost(slug);
-      return {
-        metadata,
-        slug,
-        source,
-      };
-    }),
-  );
-}
-
-export async function getBlogPosts() {
-  return getAllPosts(path.join(process.cwd(), "content"));
+export function postDate(value: string) {
+  return new Date(value).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }

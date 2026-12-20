@@ -4,7 +4,7 @@ import { HomeIcon, NotebookIcon } from "lucide-react";
 export const DATA = {
   name: "Ravikant Chauhan",
   initials: "RC",
-  url: "https://ravikant.tech",
+  url: "https://ravikantchauhan.tech",
   location: "Pune, India",
   locationLink: "https://www.google.com/maps/place/pune",
   description:
@@ -17,7 +17,7 @@ export const DATA = {
     "LWC",
     "React",
     "Next.js",
-    "Typescript",
+    "TypeScript",
     "Node.js",
     "Postgres",
     "Docker",
@@ -87,6 +87,7 @@ export const DATA = {
       end: "2025",
     }
   ],
+  // Legacy template examples. Keep off the public portfolio and résumé.
   projects: [
     {
       title: "Chat Collect",

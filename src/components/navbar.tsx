@@ -1,76 +1,131 @@
-import { Dock, DockIcon } from "@/components/magicui/dock";
-import { ModeToggle } from "@/components/mode-toggle";
-import { buttonVariants } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { DATA } from "@/data/resume";
-import { cn } from "@/lib/utils";
+"use client";
+
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
+import { useTheme } from "next-themes";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const links = [
+  ["Home", "hero"],
+  ["About", "about"],
+  ["Experience", "work"],
+  ["Skills", "skills"],
+  ["Blog", "blog"],
+];
 
 export default function Navbar() {
+  const path = usePathname();
+  const { resolvedTheme, setTheme } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [section, setSection] = useState("hero");
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const sections = document.querySelectorAll("main > section[id]");
+    function onScroll() {
+      setScrolled(window.scrollY > 16);
+      let current = "hero";
+      sections.forEach((el) => {
+        if (el.getBoundingClientRect().top <= innerHeight * 0.36)
+          current = el.id;
+      });
+      setSection(current);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [path]);
+
+  useEffect(() => {
+    if (open) document.querySelector<HTMLElement>("#navigation a")?.focus();
+  }, [open]);
+
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto mb-4 flex origin-bottom h-full max-h-14">
-      <div className="fixed bottom-0 inset-x-0 h-16 w-full bg-background to-transparent backdrop-blur-lg [-webkit-mask-image:linear-gradient(to_top,black,transparent)] dark:bg-background"></div>
-      <Dock className="z-50 pointer-events-auto relative mx-auto flex min-h-full h-full items-center px-1 bg-background [box-shadow:0_0_0_1px_rgba(0,0,0,.03),0_2px_4px_rgba(0,0,0,.05),0_12px_24px_rgba(0,0,0,.05)] transform-gpu dark:[border:1px_solid_rgba(255,255,255,.1)] dark:[box-shadow:0_-20px_80px_-20px_#ffffff1f_inset] ">
-        {DATA.navbar.map((item) => (
-          <DockIcon key={item.href}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link
-                  href={item.href}
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "icon" }),
-                    "size-12"
-                  )}
-                >
-                  <item.icon className="size-4" />
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{item.label}</p>
-              </TooltipContent>
-            </Tooltip>
-          </DockIcon>
-        ))}
-        <Separator orientation="vertical" className="h-full" />
-        {Object.entries(DATA.contact.social)
-          .filter(([_, social]) => social.navbar)
-          .map(([name, social]) => (
-            <DockIcon key={name}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href={social.url}
-                    className={cn(
-                      buttonVariants({ variant: "ghost", size: "icon" }),
-                      "size-12"
-                    )}
-                  >
-                    <social.icon className="size-4" />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{name}</p>
-                </TooltipContent>
-              </Tooltip>
-            </DockIcon>
+    <header
+      className={scrolled || open ? "solid" : ""}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          document.getElementById("menu-toggle")?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
+      <div className="wrap header-inner">
+        <Link
+          className="logo"
+          href="/#hero"
+          aria-label="Ravikant Chauhan home"
+          onClick={() => setOpen(false)}
+        >
+          <svg
+            width="62"
+            height="35"
+            viewBox="0 0 62 35"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fillRule="evenodd"
+              d="M0 33 7 2h14c15 0 13 18 2 21l5 10H18l-5-13-3 13zm14-23-1.5 7H19c5 0 6-7 1.5-7z"
+            />
+            <path d="M57 12h-9c-2-6-12-2-12 7 0 7 7 9 11 2h9C50 39 27 37 27 21 27 0 55-7 57 12" />
+            <circle cx="57" cy="29.5" r="4" fill="var(--accent)" />
+          </svg>
+        </Link>
+        <nav
+          id="navigation"
+          className={open ? "expanded" : ""}
+          aria-label="Main"
+        >
+          {links.map(([label, id]) => (
+            <Link
+              key={id}
+              href={id === "blog" ? "/blog" : "/#" + id}
+              aria-current={
+                (path.startsWith("/blog") ? id === "blog" : section === id)
+                  ? "location"
+                  : undefined
+              }
+              onClick={() => setOpen(false)}
+            >
+              {label}
+            </Link>
           ))}
-        <Separator orientation="vertical" className="h-full py-2" />
-        <DockIcon>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ModeToggle />
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Theme</p>
-            </TooltipContent>
-          </Tooltip>
-        </DockIcon>
-      </Dock>
-    </div>
+        </nav>
+        <div className="header-actions">
+          <button
+            className="theme icon-button"
+            aria-label="Toggle color theme"
+            onClick={() =>
+              setTheme(resolvedTheme === "dark" ? "light" : "dark")
+            }
+          >
+            <Moon size={20} />
+            <Sun size={21} />
+          </button>
+          <Link
+            href="/#contact"
+            className="pill talk"
+            onClick={() => setOpen(false)}
+          >
+            Let’s talk <ArrowUpRight size={17} />
+          </Link>
+          <button
+            id="menu-toggle"
+            className="icon-button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="navigation"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
+      </div>
+    </header>
   );
 }

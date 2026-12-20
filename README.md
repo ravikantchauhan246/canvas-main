@@ -1,47 +1,32 @@
-<div align="center">
-<img alt="Portfolio" src="https://github.com/dillionverma/portfolio/assets/16860528/57ffca81-3f0a-4425-b31d-094f61725455" width="90%">
-</div>
+# Ravikant Chauhan — portfolio
 
-# Portfolio [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdillionverma%2Fportfolio)
+React 19 and Next.js 16 website with a Three.js sculpture gallery, GSAP motion, a downloadable résumé, and a Markdown blog.
 
-Built with next.js, [shadcn/ui](https://ui.shadcn.com/), and [magic ui](https://magicui.design/), deployed on Vercel.
+## Run locally
 
-# Features
+Use Node.js 22.13+ and pnpm 9.15.9. Node.js 24 was used for validation.
 
-- Setup only takes a few minutes by editing the [single config file](./src/data/resume.tsx)
-- Built using Next.js 14, React, Typescript, Shadcn/UI, TailwindCSS, Framer Motion, Magic UI
-- Includes a blog
-- Responsive for different devices
-- Optimized for Next.js and Vercel
+```sh
+pnpm install --frozen-lockfile
+pnpm run dev
+```
 
-# Getting Started Locally
+The development server uses port 3000. Fonts are bundled from Fontsource. The site needs no external font service or local font override.
 
-1. Clone this repository to your local machine:
+```sh
+pnpm run lint
+pnpm run typecheck
+pnpm run build
+pnpm run start
+```
 
-   ```bash
-   git clone https://github.com/dillionverma/portfolio
-   ```
+Stop the development server before starting production on the same port.
 
-2. Move to the cloned directory
+## Update content
 
-   ```bash
-   cd portfolio
-   ```
+- Edit `src/data/resume.tsx` for the portfolio, profile links and PDF data. Keep the legacy example projects and hackathons hidden. The generated PDF lives at `/resume.pdf`. Review its layout after changing the text.
+- Put blog posts in `content/` as Markdown with a `.mdx` extension. Follow `hello-world.mdx` for the title, publication date and summary fields.
+- The contact form uses the existing Web3Forms destination. Exercise submissions with a mocked endpoint during development. The avatar uses GitHub with an initials fallback.
+- The scene lives in `src/lib/sculpture.ts`. Keep `public/study-0.webp` through `public/study-2.webp` in sync with each paused pose. The site serves these files when WebGL is unavailable. Update `public/portfolio.png` if the hero design changes.
 
-3. Install dependencies:
-
-   ```bash
-   pnpm install
-   ```
-
-4. Start the local Server:
-
-   ```bash
-   pnpm dev
-   ```
-
-5. Open the [Config file](./src/data/resume.tsx) and make changes
-
-# License
-
-Licensed under the [MIT license](https://github.com/dillionverma/portfolio/blob/main/LICENSE.md).
+See [the design prompt](CODEX-DESIGN-PROMPT.md) for the full brief and browser checks.
