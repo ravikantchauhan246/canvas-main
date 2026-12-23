@@ -222,7 +222,7 @@ export function Monitor({ cards }: { cards: string[][] }) {
       <div className="art">
         <div
           ref={stage}
-          className="rc-stage"
+          className={status ? "rc-stage" : "rc-stage rc-poster"}
           role="group"
           aria-label="RC-01 interactive developer terminal"
         />

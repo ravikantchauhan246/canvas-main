@@ -354,13 +354,12 @@ strong {
   translate: -50% -50%;
   width: min(54vw, max(545px, 76svh), 900px);
   aspect-ratio: 1;
+}
+.rc-poster {
   background: center/contain no-repeat url(/rc-01.webp);
 }
-.dark .rc-stage {
+.dark .rc-poster {
   background-image: url(/rc-01-dark.webp);
-}
-.rc-stage:has(canvas) {
-  background-image: none;
 }
 .rc-large {
   position: relative;
