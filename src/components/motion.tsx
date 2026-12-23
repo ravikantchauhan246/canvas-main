@@ -29,8 +29,8 @@ export function Motion() {
           scrollTrigger: { trigger: el, start: "top 95%", once: true },
         });
       });
-      gsap.to(".sculpture", {
-        yPercent: 9,
+      gsap.to(".rc-stage", {
+        yPercent: 5,
         ease: "none",
         scrollTrigger: {
           trigger: "#hero",

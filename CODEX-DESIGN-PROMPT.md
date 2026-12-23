@@ -6,7 +6,7 @@ Use this as an implementation prompt in the portfolio repository.
 
 Act as a senior frontend engineer, interaction designer and art director. Build a complete production-ready React portfolio for Ravikant Chauhan. Open the repository, inspect its actual content and routes, implement the experience, then test and refine it in a browser. The main audience is a recruiter or engineering manager who has about ten seconds to decide whether to keep reading.
 
-The first screen should introduce Ravikant by name and role, with direct access to his experience, résumé and contact information. The memorable visual is a kinetic copper sculpture that visitors can pick up and turn.
+The first screen should introduce Ravikant by name and role, with direct access to his experience, résumé and contact information. The memorable visual is a working 3D model of RC-01, a retro developer monitor with an orange cable that visitors can pluck.
 
 ## Protect the facts
 
@@ -17,19 +17,19 @@ The first screen should introduce Ravikant by name and role, with direct access 
 
 ## Art direction
 
-Imagine the opening spread of a Swiss design annual photographed in a product studio. Warm ivory paper (#fbf9f5), charcoal ink (#1d1917), burnt orange (#c93e14) and just enough soft apricot light around the object to give it space. Use self-hosted Inter Variable for text and JetBrains Mono for small numbered details. Give the type generous space. Use hairlines to divide sections. Avoid a grid of unrelated cards, ornamental badges, generic stock imagery, ambient particles, big gradient text, fake terminals and loading sequences.
+Imagine the opening spread of a Swiss design annual photographed in a product studio. Warm ivory paper (#fbf9f5), charcoal ink (#1d1917), burnt orange (#c93e14) and just enough soft apricot light around the object to give it space. Use self-hosted Inter Variable for text and JetBrains Mono for small numbered details. Give the type generous space. Use hairlines to divide sections. Avoid a grid of unrelated cards, ornamental badges, generic stock imagery, ambient particles, big gradient text and loading sequences.
 
 - At 1440 × 900 use roughly 7.5% side margins, a restrained 96px header and a single-screen hero. Place a custom slanted RC monogram with a burnt orange full stop at the left. Center Home, About, Experience, Skills and Blog with a tiny burnt orange dot marking the current destination. At right, add a theme toggle and a black “Let’s talk ↗” pill. Keep the header quiet and legible as content passes underneath.
 - Give the left column 46% of the content width. Start with a short burnt orange line and a tracked uppercase “Software Developer” label. Set “Ravikant” and “Chauhan.” on separate lines in a single real H1. Use roughly 8.4vw type, weight 600, tight spacing and a burnt orange period. Check letter pairs for collisions.
 - Place the actions directly below the name. Keep employer and technology details in the profile and experience sections. Add a burnt orange “View experience ↓” button and an outlined “Résumé” download with a clean line icon. Keep the copy readable before JavaScript loads.
-- Use the right half for a large floating, sculptural trefoil. No frame around it. Along the bottom, align the three social icons and a separated Pune location link at left with a pause control, a fine 01—03 progress indicator and circular previous/next controls at right.
+- Place the monitor directly on the warm background in the right half. Along the bottom, align the social icons and Pune location link at left with the cable, apps, pause, power and expand controls at right.
 - Make dark mode feel like the same object photographed against charcoal velvet. Tune the ink, muted text, outlines and focus states independently.
 
 ## Signature interaction
 
-Use Three.js to construct the artwork from original geometry. Sweep a rounded, flattened rectangular cross section along a smooth closed knot. Twist the cross section as it travels, with evenly spaced fine ribs wrapping across its surface. Give it the feel of lacquered copper metal. Use broad studio highlights, deep oxblood contact shadows where strands cross, crisp golden edges and a diffuse shadow underneath. Keep the outer silhouette and interior openings clear. Two alternate studies should explore a folded infinity loop and an undulating ring.
+Build RC-01 with original Three.js geometry. Give it a warm ivory case, curved CRT glass, a mint and amber developer display, tactile controls, vents and a rear fan. Keep the screen faceless. Let visitors open Profile, Terminal, Scope and Debug on the glass. Use public résumé data for Profile and Terminal. Keep commands local and label simulated build output. Sound is opt-in.
 
-Let the sculpture breathe with a slow, small rotation. Horizontal touch drags and mouse drags should rotate it. Preserve vertical page scrolling. Give the alternate studies clear buttons, a counter and a short GSAP transition. Make pause and reduced-motion preferences work. Render a real still of each design as a local fallback while loading or without WebGL. An unsupported browser should still let the visitor switch studies.
+Make the orange cable draggable, with both sockets fixed. The cable should spring back on release and the Scope trace should show the motion. Support rotation, pinch zoom, a larger viewer, keyboard controls, pause and reduced motion. Preserve ordinary vertical page scrolling on touchscreens. Use matching local stills in light and dark mode while loading and when WebGL is unavailable.
 
 Use GSAP and ScrollTrigger for a short staggered text entrance, subtle depth on scroll and a single restrained reveal per section. Keep native scrolling and immediate anchor navigation. No pinned scroll traps, forced cursor replacements, scroll hijacking or mandatory intros. Pause rendering offscreen and in background tabs, cap the drawing buffer and release GPU resources and listeners on unmount.
 
@@ -46,6 +46,6 @@ Use GSAP and ScrollTrigger for a short staggered text entrance, subtle depth on 
 
 Use modern React with TypeScript and Next.js App Router. Update compatible stable dependencies and lockfiles. Render profile text, links, blog and metadata on the server. Keep the animation and interactive controls in small client components. Dynamically load Three.js. Use local font files and a branded favicon and sharing image. Preserve visible keyboard focus and meaningful link text.
 
-On a phone, put the role, name and both actions above the art. Keep breathing room around the buttons and sculpture, then align socials and controls without overflow. Use a keyboard-friendly collapsible menu. Check at 320, 390, 768, 1024, 1366 and 1440 pixels, including short laptop viewports.
+On a phone, put the role, name and both actions above the art. Keep breathing room around the buttons and monitor, then align socials and controls without overflow. Use a keyboard-friendly collapsible menu. Check at 320, 390, 768, 1024, 1366 and 1440 pixels, including short laptop viewports.
 
-Run the frozen install, lint, TypeScript check and production build. Start the production server. Confirm that all links, mobile navigation, theme switching, keyboard access, reduced motion, WebGL fallback, drag, pause, three studies, PDF and blog work. Mock form responses for validation. Never send a test message to the owner. Inspect desktop and mobile screenshots and correct any clipping, weak contrast or distracting movement. Report the files changed, checks run, and anything still unverified. Leave deployment to the owner.
+Run the frozen install, lint, TypeScript check and production build. Start the production server. Confirm that all links, mobile navigation, theme switching, keyboard access, reduced motion, WebGL fallback, rotation, cable physics, pause, all four monitor apps, PDF and blog work. Mock form responses for validation. Never send a test message to the owner. Inspect desktop and mobile screenshots and correct any clipping, weak contrast or distracting movement. Report the files changed, checks run, and anything still unverified. Leave deployment to the owner.

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Contact from "@/components/Contact";
 import { Motion } from "@/components/motion";
-import { Sculpture } from "@/components/sculpture";
+import { Monitor } from "@/components/monitor";
 import { Portrait } from "@/components/portrait";
 import { DATA } from "@/data/resume";
 
@@ -48,6 +48,7 @@ function ResumeLink() {
 export const metadata = { alternates: { canonical: "/" } };
 
 export default function Page() {
+  const job = DATA.work[0];
   const [first, last] = DATA.name.split(" ");
   return (
     <main id="main">
@@ -70,7 +71,23 @@ export default function Page() {
               <ResumeLink />
             </div>
           </div>
-          <Sculpture />
+          <Monitor
+            cards={[
+              [DATA.name, "Software Developer", DATA.location],
+              [
+                "Experience",
+                job.company,
+                job.title,
+                job.start + " – " + job.end,
+              ],
+              [
+                "Stack",
+                DATA.skills.slice(0, 4).join("   "),
+                DATA.skills.slice(4, 7).join("   "),
+                DATA.skills.slice(7).join("   "),
+              ],
+            ]}
+          />
           <div className="hero-base">
             <Socials />
             <a
