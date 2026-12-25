@@ -1,24 +1,35 @@
+import { configured } from "@/lib/blog/supabase";
+import { Tags, Cover } from "../presentation";
+import { ReadTracker } from "../tracker";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getBlogPosts, getPost, postDate } from "@/data/blog";
+import { getPost, postDate } from "@/data/blog";
 import { DATA } from "@/data/resume";
 import type { Metadata } from "next";
 
 type Props = { params: Promise<{ slug: string }> };
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return getBlogPosts().map(({ slug }) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const {
-    metadata: { title, summary, publishedAt, image },
+    metadata: {
+      title: heading,
+      summary: excerpt,
+      publishedAt,
+      image,
+      seoTitle,
+      seoDescription,
+      tags,
+    },
   } = await getPost(slug);
+  const title = seoTitle || heading,
+    summary = seoDescription || excerpt;
   const url = `${DATA.url}/blog/${slug}`;
   const images = image ? [new URL(image, DATA.url).href] : ["/portfolio.png"];
   return {
     title,
+    keywords: tags,
     description: summary,
     alternates: { canonical: url },
     openGraph: {
@@ -42,7 +53,7 @@ export default async function Blog({ params }: Props) {
   const { slug } = await params;
   const {
     source,
-    metadata: { title, publishedAt, summary, image },
+    metadata: { title, publishedAt, summary, image, tags, alt },
   } = await getPost(slug);
   const schema = {
     "@context": "https://schema.org",
@@ -72,7 +83,10 @@ export default async function Blog({ params }: Props) {
       <time dateTime={publishedAt} className="post-date">
         {postDate(publishedAt)}
       </time>
+      <Tags tags={tags} />
+      {image && <Cover src={image} alt={alt || ""} />}
       <article className="prose" dangerouslySetInnerHTML={{ __html: source }} />
+      {configured && <ReadTracker slug={slug} />}
     </main>
   );
 }

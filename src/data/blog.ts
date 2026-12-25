@@ -1,3 +1,6 @@
+import { configured, reader } from "@/lib/blog/supabase";
+import { renderHTML, safeImage } from "@/lib/blog/content";
+import type { Article } from "@/lib/blog/types";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import fs from "fs";
@@ -15,6 +18,10 @@ type Metadata = {
   publishedAt: string;
   summary: string;
   image?: string;
+  alt?: string;
+  tags?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
 };
 
 function getMDXFiles(dir: string) {
@@ -47,16 +54,53 @@ const readPost = cache((slug: string) => {
   return { content, metadata: data as Metadata };
 });
 
+function metadata(content: Omit<Article, "body">, publishedAt: string): Metadata {
+  return {
+    title: content.title,
+    summary: content.summary,
+    publishedAt,
+    tags: content.tags,
+    alt: content.alt,
+    image: safeImage(content.cover) ? content.cover : undefined,
+    seoTitle: content.seoTitle,
+    seoDescription: content.seoDescription,
+  };
+}
+
 export const getPost = cache(async (slug: string) => {
-  const { content, metadata } = readPost(slug);
-  return { source: await markdownToHTML(content), metadata };
+  if (!configured) {
+    const { content, metadata } = readPost(slug);
+    return { source: await markdownToHTML(content), metadata };
+  }
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 100) notFound();
+  const { data, error } = await reader()
+    .from("blog_posts")
+    .select("content,published_at")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw new Error("Could not load this article.");
+  if (!data) notFound();
+  return {
+    source: await renderHTML(data.content.body),
+    metadata: metadata(data.content, data.published_at),
+  };
 });
 
-export function getBlogPosts() {
-  return getMDXFiles("content").map((file) => {
-    const slug = path.basename(file, ".mdx");
-    return { slug, metadata: readPost(slug).metadata };
-  });
+export async function getBlogPosts() {
+  if (!configured)
+    return getMDXFiles("content").map((file) => {
+      const slug = path.basename(file, ".mdx");
+      return { slug, metadata: readPost(slug).metadata };
+    });
+  const { data, error } = await reader()
+    .from("blog_posts")
+    .select("slug,published_at,title:content->>title,summary:content->>summary,tags:content->tags")
+    .order("published_at", { ascending: false });
+  if (error) throw new Error("Could not load the blog.");
+  return data.map(({ slug, title, summary, published_at, tags }) => ({
+    slug: slug as string,
+    metadata: { title, summary, publishedAt: published_at, tags } as Metadata,
+  }));
 }
 
 export function postDate(value: string) {

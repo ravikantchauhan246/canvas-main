@@ -41,6 +41,8 @@ export default function Navbar() {
     if (open) document.querySelector<HTMLElement>("#navigation a")?.focus();
   }, [open]);
 
+  if (path === "/admin" || path.startsWith("/admin/")) return null;
+
   return (
     <header
       className={scrolled || open ? "solid" : ""}

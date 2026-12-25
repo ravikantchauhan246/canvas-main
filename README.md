@@ -1,6 +1,6 @@
 # Ravikant Chauhan — portfolio
 
-React 19 and Next.js 16 website with an interactive Three.js CRT monitor, GSAP motion, a downloadable résumé, and a Markdown blog.
+React 19 and Next.js 16 website with an interactive Three.js CRT monitor, GSAP motion, a downloadable résumé, and a Supabase blog with a Tiptap editor and a Markdown fallback.
 
 ## Run locally
 
@@ -29,12 +29,12 @@ Tap the glass or choose **Apps** for Profile, Terminal, Scope and Debug. Drag ac
 
 With the monitor focused, press **A** for apps, **1–4** to choose one, **W** to pluck the wire, **Space** to pause or **?** for the full guide. The terminal accepts a fixed set of local commands. Type `help` to list them. Build output is simulated.
 
-`pnpm test` checks cable physics, including anchored ends, settling and consistency across frame rates.
+`pnpm test` checks cable physics, including anchored ends, settling and consistency across frame rates. It also checks blog permissions, draft isolation, publishing, HTML sanitization and validation.
 
 ## Update content
 
 - Edit `src/data/resume.tsx` for the portfolio, profile links and PDF data. Keep the legacy example projects and hackathons hidden. The generated PDF lives at `/resume.pdf`. Review its layout after changing the text.
-- Put blog posts in `content/` as Markdown with a `.mdx` extension. Follow `hello-world.mdx` for the title, publication date and summary fields.
+- Open `/admin` to manage articles. Follow [Blog Studio setup](BLOG-SETUP.md) for Supabase and Vercel. Without configuration, the public blog reads `content/*.mdx`, and `pnpm dev` offers a browser-only demo.
 - The contact form uses the existing Web3Forms destination. Exercise submissions with a mocked endpoint during development. The avatar uses GitHub with an initials fallback.
 - The monitor lives in `src/components/monitor.tsx` and `src/lib/monitor/`. Keep `public/rc-01.webp` and `public/rc-01-dark.webp` in sync with the initial view. These stills appear during loading and when WebGL 2 is unavailable. Update `public/portfolio.png` if the hero design changes.
 

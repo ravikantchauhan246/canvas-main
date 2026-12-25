@@ -1124,6 +1124,76 @@ footer a {
 .prose th {
   background: var(--tint);
 }
-.dark .prose code span {
+.prose code [data-line] span {
+  color: var(--shiki-light);
+}
+.dark .prose code [data-line] span {
   color: var(--shiki-dark) !important;
+}
+
+.blog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.blog-tags span {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font: 500 12px var(--mono);
+  color: var(--accent);
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.blog-cover {
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  display: block;
+  border-radius: 16px;
+  margin-top: 32px;
+}
+.prose,
+.post {
+  overflow-wrap: anywhere;
+}
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  margin: 24px auto;
+}
+.prose table {
+  display: block;
+  overflow-x: auto;
+}
+.prose td p,
+.prose th p,
+.prose li p {
+  margin: 0;
+}
+.prose h3,
+.prose ol,
+.prose blockquote,
+.prose hr {
+  margin: 20px 0;
+}
+.prose ol {
+  padding: 0;
+}
+.prose blockquote {
+  padding-left: 20px;
+  border-left: 3px solid var(--accent);
+  color: var(--secondary);
+}
+.prose :not(pre) > code {
+  font: 0.9em var(--mono);
+  padding: 2px 5px;
+  background: var(--tint);
+  border-radius: 4px;
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
