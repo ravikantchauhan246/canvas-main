@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { Kicker, Title } from "./elements";
 import { skills } from "@/data/skills";
+import { dialIndex, stepsTo } from "@/lib/rotary";
+import { SkillDial } from "./skill-dial";
 function CapIcon({ name }: { name: string }) {
   if (name === "Apex") return <CodeXml />;
   if (name === "LWC") return <Zap fill="currentColor" />;
@@ -147,13 +149,17 @@ function Cord() {
 const count = skills.length;
 const names = [...skills.map((skill) => skill.name), "Previous", "Next"];
 export function Skills() {
-  const [selected, choose] = useState(0),
-    [delta, dial] = useState(0);
+  // Keep complete turns so crossing between the last and first skills never
+  // makes the indicator spin backwards.
+  const [position, setPosition] = useState(0);
+  const selected = dialIndex(position, count);
   const grid = useRef<HTMLDivElement>(null);
   const skill = skills[selected];
+  function turn(steps: number) {
+    setPosition((current) => current + steps);
+  }
   function press(i: number) {
-    const step = i < count ? i - selected : i === count ? -1 : 1;
-    const next = (selected + step + count) % count;
+    turn(i < count ? stepsTo(position, i, count) : i === count ? -1 : 1);
     const cap = grid.current?.querySelectorAll(".cap")[i];
     if (cap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       gsap.fromTo(
@@ -167,13 +173,11 @@ export function Skills() {
           clearProps: "transform",
         },
       );
-    dial((s) => s + step * 27);
-    choose(next);
   }
   function navigate(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    const next = (selected + (e.key === "ArrowLeft" ? -1 : 1) + count) % count;
+    const next = dialIndex(position + (e.key === "ArrowLeft" ? -1 : 1), count);
     press(next);
     grid.current
       ?.querySelectorAll<HTMLButtonElement>(".key")
@@ -192,7 +196,7 @@ export function Skills() {
           </div>
           <span className="cue">
             <MousePointerClick />
-            Press a key to explore
+            Turn the dial or press a key
           </span>
         </div>
         <div className="visual keys-scene">
@@ -220,14 +224,7 @@ export function Skills() {
                     <i />
                     <i />
                   </div>
-                  <button
-                    title="Next skill"
-                    aria-label="Turn dial to next skill"
-                    onClick={() => press(count + 1)}
-                    className="dial"
-                  >
-                    <i style={{ transform: "rotate(" + delta + "deg)" }} />
-                  </button>
+                  <SkillDial position={position} turn={turn} />
                 </div>
                 <div
                   className="keygrid"

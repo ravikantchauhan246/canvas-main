@@ -33,7 +33,7 @@ With the monitor focused, press **A** for apps, **1–4** to choose one, **W** t
 
 ## Explore the desk
 
-Pull the pass, clip or orange strap in any direction. Release to let it bounce back, or catch it during the swing. Tap the card or press Enter to flip it and see the portfolio QR code. Replay the printer feed to see work and education. Choose a skill with the keypad, dial or left and right arrow keys. Reduced motion shows the complete receipt immediately and skips movement effects.
+Pull the pass, clip or orange strap in any direction. Release to let it bounce back, or catch it during the swing. Tap the card or press Enter to flip it and see the portfolio QR code. Replay the printer feed to see work and education. Drag around the skill dial clockwise to move forward or counterclockwise to go back. A full turn cycles through all ten skills. The keypad and arrow keys also select skills. Reduced motion shows the complete receipt immediately and skips movement effects.
 
 The blog disk loads the latest published article from `/api/blog/latest` as it approaches the viewport. Open it to read the article in place, or follow **All articles** to `/blog`. Press Escape to close the reader. Both views use the same public data and article renderer. If there is no latest article, the disk links to the archive.
 
