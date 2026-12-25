@@ -1794,7 +1794,7 @@ footer a {
     width: 42px;
   }
   #contact {
-    min-height: 100svh;
+    min-height: var(--mobile-height, 100svh);
   }
   #contact .body-grid {
     padding-block: 100px 50px;

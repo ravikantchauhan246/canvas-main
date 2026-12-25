@@ -458,6 +458,7 @@ export function mountMonitor(
     dist = 0,
     tap = null,
     grabbing = false,
+    scrolling = false,
     moved = false;
   function separation() {
     const [a, b] = [...drag.values()];
@@ -626,6 +627,7 @@ export function mountMonitor(
     canvas.setPointerCapture(e.pointerId);
     if (turn) spin(false);
     drag.set(e.pointerId, vec(e));
+    scrolling = false;
     if (drag.size === 1) {
       startPt = vec(e);
       tap = pick(e);
@@ -659,7 +661,16 @@ export function mountMonitor(
     }
     const p = vec(e);
     drag.set(e.pointerId, p);
-    if (!moved && p.distanceTo(startPt) > 5) moved = true;
+    if (!moved && p.distanceTo(startPt) > 5) {
+      moved = true;
+      // A native pan can deliver a large pointermove before pointercancel.
+      // Don't tilt the monitor or kick the wire as the page starts scrolling.
+      scrolling =
+        e.pointerType === "touch" &&
+        !expanded &&
+        !grabbing &&
+        Math.abs(p.y - startPt.y) >= Math.abs(p.x - startPt.x);
+    }
     if (drag.size >= 2) {
       const current = separation();
       zoom *= current / Math.max(dist, 1);
@@ -672,7 +683,7 @@ export function mountMonitor(
         apps.signal();
         dirty = true;
       }
-    } else if (moved) {
+    } else if (moved && !scrolling) {
       apps.highlight("");
       tween = null;
       turnBy(p.x - prev.x, p.y - prev.y);

@@ -6,6 +6,28 @@ import { gsap } from "gsap";
 export function Motion() {
   useEffect(() => {
     const media = gsap.matchMedia();
+    media.add("(max-width: 840px) and (pointer: coarse)", () => {
+      // Some mobile browsers resize even 100svh as their toolbars slide.
+      // Keep the initial CSS height until rotation or a window width change.
+      const main = document.getElementById("main")!;
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:fixed;inset:0 0 auto;height:100svh;visibility:hidden";
+      main.append(probe);
+      let previousWidth = 0;
+      const observer = new ResizeObserver(([{ contentRect }]) => {
+        const { width, height } = contentRect;
+        if (!height || width === previousWidth) return;
+        previousWidth = width;
+        main.style.setProperty("--mobile-height", `${height}px`);
+      });
+      observer.observe(probe);
+      return () => {
+        observer.disconnect();
+        probe.remove();
+        main.style.removeProperty("--mobile-height");
+      };
+    });
     media.add("(prefers-reduced-motion: no-preference)", () => {
       // Keep text in place during native scrolling. The objects only need
       // one entrance, even when the mobile browser toolbar changes height.
