@@ -263,7 +263,8 @@ nav:not([style]) .waypoint {
   position: relative;
   display: grid;
   grid-template-columns: 46% 54%;
-  grid-template-rows: 1fr auto;
+  /* Reserve the controls row before the interactive monitor is ready. */
+  grid-template-rows: 1fr minmax(42px, auto);
   align-items: center;
   min-height: clamp(688px, 100svh, 1100px);
   padding: calc(var(--header) + 18px) 0 clamp(29px, 5.8vh, 85px);

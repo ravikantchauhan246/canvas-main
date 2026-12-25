@@ -205,7 +205,7 @@ export function mountMonitor(
     turn = false,
     on = true,
     paused = reduced.matches,
-    t = 1.43;
+    runningTime = 0;
   let energy = 1,
     brightness = 1,
     shadowDirty = true;
@@ -242,18 +242,22 @@ export function mountMonitor(
       mobile ? 1.75 : 2,
       cap / Math.sqrt(width * height),
     );
-    renderer.setSize(
-      Math.round(width * ratio),
-      Math.round(height * ratio),
-      false,
-    );
+    // ResizeObserver also fires on mount. Reassigning the same dimensions
+    // would clear the frame that just replaced the poster.
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      renderer.setSize(pixelWidth, pixelHeight, false);
+    }
     dirty = true;
   }
-  function draw(still = false) {
+  function draw() {
+    // Match the poster's screen and LEDs, but begin the sway at the home angle.
+    const t = runningTime + 1.43;
     const sway =
-      still || paused || apps.ss.mode !== "home" || wire.held || turn
+      paused || apps.ss.mode !== "home" || wire.held || turn
         ? 0
-        : Math.sin((t * Math.PI) / 5) * 0.038;
+        : Math.sin((runningTime * Math.PI) / 5) * 0.038;
     const a = yaw + sway;
     const distance = Math.max(7.32, 7.35 / camera.aspect) / (0.49866 * zoom);
     camera.position
@@ -746,7 +750,7 @@ export function mountMonitor(
   };
   function advance(dt, elapsed = dt) {
     if (!paused) {
-      t += dt;
+      runningTime += dt;
       if (turn) yaw += dt * 0.49;
     }
     apps.tick(!paused ? elapsed : 0);
@@ -854,7 +858,7 @@ export function mountMonitor(
   try {
     theme(document.documentElement.classList.contains("dark"));
     resize();
-    draw(true);
+    draw();
     modeChanged("home");
     sizes.observe(canvas);
     visibility.observe(canvas);

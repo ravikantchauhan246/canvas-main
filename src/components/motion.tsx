@@ -9,17 +9,6 @@ export function Motion() {
     gsap.registerPlugin(ScrollTrigger);
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
-      if (!window.scrollY && !location.hash) {
-        gsap.from(".hero-copy > *, .hero-base", {
-          y: 18,
-          opacity: 0.15,
-          stagger: 0.065,
-          duration: 0.7,
-          ease: "power3.out",
-          clearProps: "opacity,transform",
-        });
-      }
-
       // Trigger each object independently so a phone visitor can read the copy
       // before scrolling far enough to see the object.
       const enter = (trigger: string | Element) => ({
