@@ -158,75 +158,59 @@ html:has(#hero) {
 .hung {
   width: min(58%, max(305px, 39svh), 445px);
   aspect-ratio: 10/14.1;
-  transform-origin: 50% -50%;
-  transform: rotate(-5deg);
   margin-top: -5%;
   position: relative;
   container-type: inline-size;
-  perspective: 1500px;
+  pointer-events: none;
 }
-.sway {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% -36%;
-}
+.sway,
 .webbing {
   position: absolute;
-  bottom: 105%;
-  width: 16.5%;
-  left: 41.75%;
-  height: 140%;
-  background:
-    repeating-linear-gradient(42deg, #fe550700 0 1px, #4715003d 1px 2px),
-    repeating-linear-gradient(132deg, #fe550700 0 1px, #ffc49365 1px 2px),
-    linear-gradient(
-      90deg,
-      #a83004,
-      #ef4800 4%,
-      #ff7926 10%,
-      #ff560a 15%,
-      #f75107 40%,
-      #ff6118 78%,
-      #c13603 95%,
-      #992606
-    );
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 6cqw;
-  padding-bottom: 6cqw;
-  box-shadow:
-    1px 1px 1px #752702,
-    5px 6px 18px #58210832,
-    inset 0 -12px 9px #54160050;
-  border-radius: 2cqw;
-  transform: rotate(0.4deg);
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-.webbing:after {
-  content: "";
-  position: absolute;
-  inset: 0 8%;
-  border: 1px dashed #731d005a;
-  border-block: 0;
+.sway {
+  perspective: 1450px;
+  transform: translate(12.29%, -0.38%) rotate(-5deg);
 }
-.webbing span {
-  width: 11.6cqw;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5.5cqw;
+.webbing {
+  overflow: visible;
+  filter: drop-shadow(1cqw 1.3cqw 2cqw #58210832);
+}
+.strap-mark {
   color: #301d14;
   --spot: #301d14;
-  mix-blend-mode: multiply;
-  opacity: 0.89;
+  opacity: 0.92;
 }
-.webbing span i {
-  font: 900 6cqw/1 var(--mono);
-  letter-spacing: -0.1em;
+/* SVG strokes need a box ancestor to claim vertical touch drags.
+   Empty space still passes through the wrapper for page scrolling. */
+.hung,
+.webbing {
+  touch-action: none;
 }
-.webbing svg {
-  width: 92%;
+.pass,
+.buckle,
+.webbing .strap-hit {
+  pointer-events: auto;
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+.webbing .strap-hit {
+  pointer-events: stroke;
+}
+.pass-scene:has(.hung[data-moving]) {
+  z-index: 2;
+}
+.hung[data-moving] + .grip {
+  opacity: 0;
+  pointer-events: none;
+}
+.pass-scene .grip {
+  transition: opacity 0.2s;
+}
+.hung:active :is(.pass, .buckle, .strap-hit) {
+  cursor: grabbing;
 }
 .buckle {
   position: absolute;
@@ -235,7 +219,7 @@ html:has(#hero) {
   height: 18%;
   bottom: 91%;
   z-index: 3;
-  pointer-events: none;
+  transform-origin: 50% 75.6%;
   filter: drop-shadow(0.5cqw 1.1cqw 1cqw #110b0660);
 }
 .buckle:before,
@@ -303,13 +287,9 @@ html:has(#hero) {
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
-  cursor: grab;
+  transform-origin: 50% 4.6%;
   perspective: 1200px;
   border-radius: 6.7cqw;
-}
-.pass:active {
-  cursor: grabbing;
 }
 .laminate {
   position: absolute;
@@ -1698,6 +1678,7 @@ footer a {
   }
   .hung {
     width: clamp(168px, 48vw, 226px);
+    right: clamp(16px, 5vw, 23px);
     margin: 0;
   }
   .grip,

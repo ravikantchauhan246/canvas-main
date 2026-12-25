@@ -38,14 +38,6 @@ export function Motion() {
           scrollTrigger: enter(copy),
         });
       });
-      gsap.from(".hung", {
-        rotation: -12,
-        yPercent: -13,
-        duration: 1.45,
-        ease: "elastic.out(1,.42)",
-        clearProps: "transform",
-        scrollTrigger: enter(".hung"),
-      });
       gsap.from(".sheet", {
         yPercent: -101,
         duration: 1.05,

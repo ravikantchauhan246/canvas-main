@@ -1,7 +1,7 @@
 "use client";
 import { Brand } from "@/components/brand";
-import { gsap } from "gsap";
-import { useState, useRef, type PointerEvent } from "react";
+import { Ribbon, useLanyard } from "./lanyard";
+import { useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, CodeXml, Repeat2 } from "lucide-react";
 import { Kicker, Title, Bars, Grip } from "./elements";
@@ -44,41 +44,8 @@ export function Profile({
   location: string;
 }) {
   const [first, last] = name.split(" ");
-  const [back, flip] = useState(false),
-    obj = useRef<HTMLDivElement>(null),
-    drag = useRef<number | undefined>(undefined),
-    moved = useRef(false);
-  function pointer(e: PointerEvent<HTMLButtonElement>) {
-    if (!e.isPrimary) return;
-    if (e.type === "pointerdown") {
-      if (e.button !== 0) return;
-      drag.current = e.clientX;
-      moved.current = false;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    if (drag.current === undefined) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (e.type !== "pointermove") drag.current = undefined;
-      return;
-    }
-    const dx = e.clientX - drag.current;
-    if (e.type === "pointermove") {
-      if (Math.abs(dx) > 4) moved.current = true;
-      gsap.set(obj.current, {
-        rotation: Math.max(-23, Math.min(23, dx / 8)),
-        overwrite: true,
-      });
-    }
-    if (["pointerup", "pointercancel"].includes(e.type)) {
-      drag.current = undefined;
-      gsap.to(obj.current, {
-        rotation: 0,
-        ease: "elastic.out(1,0.38)",
-        duration: 1.35,
-        overwrite: true,
-      });
-    }
-  }
+  const [back, flip] = useState(false);
+  const { root, dragged } = useLanyard();
   return (
     <section id="about" className="chapter">
       <div className="wrap body-grid">
@@ -102,15 +69,9 @@ export function Profile({
           </a>
         </div>
         <div className="visual pass-scene">
-          <div className="hung">
-            <div className="sway" ref={obj}>
-              <div className="webbing" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <span key={i}>
-                    <Brand /> <i>{"///"}</i>
-                  </span>
-                ))}
-              </div>
+          <div className="hung" ref={root}>
+            <Ribbon />
+            <div className="sway">
               <div className="buckle">
                 <div />
                 <b />
@@ -118,14 +79,10 @@ export function Profile({
               <button
                 className="pass"
                 aria-label="Flip developer pass"
-                title="Flip developer pass"
+                title="Drag to stretch the strap or tap to flip"
                 aria-pressed={back}
-                onPointerDown={pointer}
-                onPointerMove={pointer}
-                onPointerUp={pointer}
-                onPointerCancel={pointer}
                 onClick={(e) => {
-                  if (!moved.current || e.detail === 0) flip((v) => !v);
+                  if (!dragged.current || e.detail === 0) flip((v) => !v);
                 }}
               >
                 <div className={"laminate" + (back ? " flipped" : "")}>
@@ -171,6 +128,7 @@ export function Profile({
                       src="/portfolio-qr.svg"
                       width={222}
                       height={222}
+                      draggable={false}
                       unoptimized
                       alt="QR code linking to ravikantchauhan.tech"
                     />
@@ -186,7 +144,7 @@ export function Profile({
           </div>
           <Grip onClick={() => flip(!back)}>
             <Repeat2 />
-            {back ? "View front" : "Flip pass"}
+            {back ? "View front" : "Drag to swing · Tap to flip"}
           </Grip>
         </div>
       </div>
