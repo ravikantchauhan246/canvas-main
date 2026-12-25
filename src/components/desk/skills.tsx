@@ -13,6 +13,7 @@ import {
 import { Kicker, Title } from "./elements";
 import { skills } from "@/data/skills";
 import { dialIndex, stepsTo } from "@/lib/rotary";
+import { KeypadCable } from "./keypad-cable";
 import { SkillDial } from "./skill-dial";
 function CapIcon({ name }: { name: string }) {
   if (name === "Apex") return <CodeXml />;
@@ -91,61 +92,6 @@ function CapIcon({ name }: { name: string }) {
     );
   return name === "Previous" ? <ArrowLeft /> : <ArrowRight />;
 }
-function Cord() {
-  return (
-    <svg
-      className="orange-cord"
-      viewBox="0 0 520 252"
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id="endcap">
-          <stop stopColor="#161310" />
-          <stop offset=".2" stopColor="#605d56" />
-          <stop offset=".55" stopColor="#292824" />
-          <stop offset="1" stopColor="#16130f" />
-        </linearGradient>
-      </defs>
-      {[false, true].map((small) => (
-        <g key={String(small)} className={small ? "cord-small" : "cord-large"}>
-          {(
-            [
-              [16, "#8f2e0d", 0],
-              [15, "#b93708", -1],
-              [14, "#d83d07", -1.4],
-              [11, "#ed4c0b", -2.8],
-              [7, "#fe6011", -4],
-              [3, "#ff894c", -4.7],
-            ] as const
-          ).map(([w, c, y]) => (
-            <path
-              key={w}
-              stroke={c}
-              transform={"translate(0," + y + ")"}
-              strokeWidth={w}
-              d={
-                small
-                  ? "M30 246 C30 165 50 133 126 139 C263 146 296 221 510 94 C655 -45 677 62 848 18"
-                  : "M30 239 C28 180 35 124 143 127 C267 132 303 196 394 144 C449 114 410 60 384 -20 S280 -313 424 -416"
-              }
-              fill="none"
-            />
-          ))}
-        </g>
-      ))}
-      <path d="M19 213h22v14h6v25H13v-25h6Z" fill="url(#endcap)" />
-      {[215, 219, 223, 232, 236].map((y) => (
-        <path
-          d={"M" + (y > 225 ? 13 : 19) + " " + y + "h" + (y > 225 ? 34 : 22)}
-          stroke="#12110f"
-          strokeWidth="2"
-          key={y}
-        />
-      ))}
-    </svg>
-  );
-}
 const count = skills.length;
 const names = [...skills.map((skill) => skill.name), "Previous", "Next"];
 export function Skills() {
@@ -153,6 +99,7 @@ export function Skills() {
   // makes the indicator spin backwards.
   const [position, setPosition] = useState(0);
   const selected = dialIndex(position, count);
+  const pluck = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const skill = skills[selected];
   function turn(steps: number) {
@@ -164,7 +111,7 @@ export function Skills() {
     if (cap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       gsap.fromTo(
         cap,
-        { yPercent: 8 },
+        { yPercent: 6 },
         {
           yPercent: 0,
           duration: 0.38,
@@ -196,72 +143,69 @@ export function Skills() {
           </div>
           <span className="cue">
             <MousePointerClick />
-            Turn the dial or press a key
+            <span>
+              Turn the dial, press a key or{" "}
+              <button ref={pluck} type="button">
+                pluck the cable
+              </button>
+            </span>
           </span>
         </div>
         <div className="visual keys-scene">
           <div className="device">
-            <Cord />
+            <KeypadCable button={pluck} />
             <div className="deck">
-              <div className="base-edge" />
-              <div className="deck-frame">
-                <div className="deck-header">
-                  <div className="brandline">
-                    <Brand />
-                    <div className="mini-stripes" />{" "}
-                    <span>
-                      KEYPAD
-                      <br />
-                      RC–10
-                    </span>
-                  </div>
-                  <div className="key-screen">
-                    <small>{String(selected + 1).padStart(2, "0")}</small>
-                    <span>{skill.name}</span>
-                  </div>
-                  <div className="leds">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                  <SkillDial position={position} turn={turn} />
+              <div className="deck-header">
+                <div className="brandline">
+                  <Brand />
+                  <div className="mini-stripes" />{" "}
+                  <span>
+                    KEYPAD
+                    <br />
+                    RC–10
+                  </span>
                 </div>
-                <div
-                  className="keygrid"
-                  role="group"
-                  aria-label="Skill keys"
-                  ref={grid}
-                  onKeyDown={navigate}
-                >
-                  {names.map((name, i) => (
-                    <button
-                      key={name}
-                      aria-label={name}
-                      onClick={() => press(i)}
-                      aria-pressed={i < count ? selected === i : undefined}
-                      className={
-                        "key " +
-                        (name === "Apex" || name === "LWC"
-                          ? "tangerine"
-                          : i >= count
-                            ? "graphite"
-                            : "ivory")
-                      }
-                    >
-                      <div className="cap">
-                        <div className="cap-top">
-                          <CapIcon name={name} />
-                          {i < count && <span>{name}</span>}
-                        </div>
+                <div className="key-screen">
+                  <small>{String(selected + 1).padStart(2, "0")}</small>
+                  <span>{skill.name}</span>
+                </div>
+                <i className="keypad-led" aria-hidden="true" />
+                <SkillDial position={position} turn={turn} />
+              </div>
+              <div
+                className="keygrid"
+                role="group"
+                aria-label="Skill keys"
+                ref={grid}
+                onKeyDown={navigate}
+              >
+                {names.map((name, i) => (
+                  <button
+                    key={name}
+                    aria-label={name}
+                    onClick={() => press(i)}
+                    aria-pressed={i < count ? selected === i : undefined}
+                    className={
+                      "key " +
+                      (name === "Apex" || name === "LWC"
+                        ? "tangerine"
+                        : i >= count
+                          ? "graphite"
+                          : "ivory")
+                    }
+                  >
+                    <div className="cap">
+                      <div className="cap-top">
+                        <CapIcon name={name} />
+                        {i < count && <span>{name}</span>}
                       </div>
-                    </button>
-                  ))}
-                </div>
-                <div className="deck-footer">
-                  <span>RC / 10</span>
-                  <div className="vents" />
-                  <span>R. CHAUHAN</span>
-                </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <div className="deck-footer">
+                <span>RC / 10</span>
+                <span>R. CHAUHAN</span>
               </div>
             </div>
           </div>
