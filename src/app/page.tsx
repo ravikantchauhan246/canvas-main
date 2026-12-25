@@ -1,16 +1,15 @@
-import Image from "next/image";
-import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  Download,
-  MapPin,
-} from "lucide-react";
+import { Profile } from "@/components/desk/profile";
+import { Skills } from "@/components/desk/skills";
+import { Experience } from "@/components/desk/experience";
+import { Writing } from "@/components/desk/writing";
+import { Email } from "@/components/desk/email";
+import { Kicker, Title } from "@/components/desk/elements";
+import "./desk.css";
+import { ArrowDown, ArrowUp, Download, MapPin } from "lucide-react";
 import Contact from "@/components/Contact";
 import { Motion } from "@/components/motion";
 import { Monitor } from "@/components/monitor";
-import { Portrait } from "@/components/portrait";
+
 import { DATA } from "@/data/resume";
 
 function Socials() {
@@ -33,14 +32,14 @@ function Socials() {
   );
 }
 
-function ResumeLink() {
+function ResumeLink({ label = "Résumé" }: { label?: string }) {
   return (
     <a
       className="pill outline"
       href="/resume.pdf"
       download="Ravikant-Chauhan-Resume.pdf"
     >
-      Résumé <Download size={17} />
+      {label} <Download size={17} />
     </a>
   );
 }
@@ -103,145 +102,36 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="wrap split" id="about">
-        <div data-reveal>
-          <p className="eyebrow">01 / About</p>
-          <h2>
-            About me<span>.</span>
-          </h2>
-          <a
-            className="location mobile-location"
-            href={DATA.locationLink}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <MapPin size={16} />
-            {DATA.location}
-          </a>
-        </div>
-        <div className="bio" data-reveal>
-          <Portrait src={DATA.avatarUrl} initials={DATA.initials} />
-          <p>{DATA.summary}</p>
-          <Link href="/blog" className="text-link">
-            Read my blog <ArrowUpRight size={18} />
-          </Link>
-        </div>
-      </section>
-
-      <section className="wrap split" id="work">
-        <div data-reveal>
-          <p className="eyebrow">02 / Background</p>
-          <h2>
-            Experience<span>.</span>
-          </h2>
-          <ResumeLink />
-        </div>
-        <div className="timeline">
-          {DATA.work.map((job) => (
-            <article key={job.company} data-reveal>
-              <div className="entry-head">
-                <a
-                  href={job.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mark"
-                >
-                  <Image
-                    src={job.logoUrl}
-                    width={90}
-                    height={44}
-                    alt={job.company}
-                  />
-                </a>
-                <div>
-                  <h3>{job.title}</h3>
-                  <a
-                    href={job.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="company"
-                  >
-                    {job.company} <ArrowUpRight size={16} />
-                  </a>
-                </div>
-              </div>
-              <div className="period">
-                {job.start} – {job.end} · {job.location}
-              </div>
-              <div className="role-detail">
-                {job.description.split(/(?<=\.) /).map((sentence) => (
-                  <p key={sentence}>{sentence}</p>
-                ))}
-              </div>
-            </article>
-          ))}
-          <div id="education">
-            <p className="eyebrow">Education</p>
-            {DATA.education.map((item) => (
-              <article key={item.school} data-reveal>
-                <div className="entry-head">
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mark"
-                  >
-                    <Image
-                      src={item.logoUrl}
-                      width={56}
-                      height={56}
-                      alt={item.school}
-                    />
-                  </a>
-                  <div>
-                    <h3>{item.degree}</h3>
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="company"
-                    >
-                      {item.school} <ArrowUpRight size={16} />
-                    </a>
-                  </div>
-                </div>
-                <div className="period">
-                  {item.start} – {item.end}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="wrap split" id="skills">
-        <div data-reveal>
-          <p className="eyebrow">03 / Toolkit</p>
-          <h2>
-            Skills<span>.</span>
-          </h2>
-        </div>
-        <ul data-reveal className="skill-list">
-          {DATA.skills.map((skill, index) => (
-            <li key={skill}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              {skill}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section id="contact">
-        <div className="wrap split">
-          <div data-reveal>
-            <p className="eyebrow">04 / Contact</p>
-            <h2>
-              Let’s talk<span>.</span>
-            </h2>
-            <a className="text-link" href={"mailto:" + DATA.contact.email}>
-              {DATA.contact.email} <ArrowUpRight size={18} />
-            </a>
+      <Profile name={DATA.name} location={DATA.location} />
+      <Experience job={job} uni={DATA.education[0]}>
+        <ResumeLink label="Download résumé" />
+      </Experience>
+      <Skills />
+      <Writing />
+      <section className="chapter" id="contact">
+        <div className="wrap body-grid">
+          <div className="copy">
+            <Kicker n="05">Contact</Kicker>
+            <Title>Let’s talk</Title>
+            <Email address={DATA.contact.email} />
             <Socials />
+            <svg viewBox="0 0 435 146" className="flight" aria-hidden="true">
+              <path
+                className="flight-path"
+                d="M3 77C51 107 136 142 181 94C236 39 135 17 143 80C150 145 260 124 333 58"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeDasharray="6 7"
+              />
+              <g className="plane">
+                <path fill="#b5370c" d="m318 35 92-28-68 63-1-22Z" />
+                <path fill="#ff6c2d" d="m318 35 92-28-69 41Z" />
+                <path fill="#fa4d0c" d="m342 70 11-17 57-46Z" />
+                <path fill="#ff8043" d="m349 51 61-44-37 67Z" />
+                <path fill="#ffab69" d="m349 51 61-44-59 46Z" />
+              </g>
+            </svg>
           </div>
           <Contact />
         </div>

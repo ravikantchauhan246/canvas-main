@@ -23,20 +23,18 @@ export default async function BlogPage() {
       </h1>
       <p className="blog-summary">{metadata.description}</p>
       {posts.length === 0 && <p className="post">No articles published yet.</p>}
-      {posts
-        .sort((a, b) => b.metadata.publishedAt.localeCompare(a.metadata.publishedAt))
-        .map(({ slug, metadata: post }) => (
-          <Link key={slug} className="post" href={`/blog/${slug}`}>
-            <time className="post-date" dateTime={post.publishedAt}>
-              {postDate(post.publishedAt)}
-            </time>
-            <h2>
-              {post.title} <ArrowUpRight />
-            </h2>
-            <p>{post.summary}</p>
-            <Tags tags={post.tags} />
-          </Link>
-        ))}
+      {posts.map(({ slug, metadata: post }) => (
+        <Link key={slug} className="post" href={`/blog/${slug}`}>
+          <time className="post-date" dateTime={post.publishedAt}>
+            {postDate(post.publishedAt)}
+          </time>
+          <h2>
+            {post.title} <ArrowUpRight />
+          </h2>
+          <p>{post.summary}</p>
+          <Tags tags={post.tags} />
+        </Link>
+      ))}
     </main>
   );
 }

@@ -25,6 +25,24 @@ export default function Contact() {
         throw new Error("Submission failed");
       form.reset();
       setStatus("sent");
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        form
+          .closest("#contact")
+          ?.querySelector(".plane")
+          ?.animate(
+            [
+              { transform: "translate(0,0)", opacity: 1 },
+              {
+                transform: "translate(180px,-140px) rotate(9deg)",
+                opacity: 0,
+                offset: 0.48,
+              },
+              { transform: "translate(-38px,32px)", opacity: 0, offset: 0.5 },
+              { transform: "translate(0,0)", opacity: 1 },
+            ],
+            { duration: 1050, easing: "ease-in-out" },
+          );
+      }
     } catch {
       setStatus("error");
     }
@@ -33,7 +51,6 @@ export default function Contact() {
   return (
     <form
       onSubmit={submit}
-      data-reveal
       onChange={() => {
         if (status !== "sending") setStatus("idle");
       }}

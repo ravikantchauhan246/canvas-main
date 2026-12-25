@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
+import { Brand } from "./brand";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -16,12 +17,15 @@ const links = [
 
 export default function Navbar() {
   const path = usePathname();
+  const progress = useRef<HTMLElement>(null);
+  const navigation = useRef<HTMLElement>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState("hero");
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
+    if (path.startsWith("/admin")) return;
     const sections = document.querySelectorAll("main > section[id]");
     function onScroll() {
       setScrolled(window.scrollY > 16);
@@ -31,15 +35,42 @@ export default function Navbar() {
           current = el.id;
       });
       setSection(current);
+      if (progress.current) {
+        const range = document.documentElement.scrollHeight - innerHeight;
+        const amount =
+          range > 0 ? Math.max(0, Math.min(1, scrollY / range)) : 0;
+        progress.current.style.transform = "scaleX(" + amount + ")";
+      }
     }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [path]);
 
   useEffect(() => {
     if (open) document.querySelector<HTMLElement>("#navigation a")?.focus();
   }, [open]);
+
+  useEffect(() => {
+    const nav = navigation.current;
+    if (!nav) return;
+    function placeDot() {
+      const active = nav?.querySelector<HTMLElement>("[aria-current]");
+      if (active)
+        nav?.style.setProperty(
+          "--dot",
+          active.offsetLeft + active.offsetWidth / 2 + "px",
+        );
+    }
+    const observer = new ResizeObserver(placeDot);
+    observer.observe(nav);
+    placeDot();
+    return () => observer.disconnect();
+  }, [path, section]);
 
   if (path === "/admin" || path.startsWith("/admin/")) return null;
 
@@ -63,22 +94,10 @@ export default function Navbar() {
           aria-label="Ravikant Chauhan home"
           onClick={() => setOpen(false)}
         >
-          <svg
-            width="62"
-            height="35"
-            viewBox="0 0 62 35"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              fillRule="evenodd"
-              d="M0 33 7 2h14c15 0 13 18 2 21l5 10H18l-5-13-3 13zm14-23-1.5 7H19c5 0 6-7 1.5-7z"
-            />
-            <path d="M57 12h-9c-2-6-12-2-12 7 0 7 7 9 11 2h9C50 39 27 37 27 21 27 0 55-7 57 12" />
-            <circle cx="57" cy="29.5" r="4" fill="var(--accent)" />
-          </svg>
+          <Brand />
         </Link>
         <nav
+          ref={navigation}
           id="navigation"
           className={open ? "expanded" : ""}
           aria-label="Main"
@@ -86,7 +105,9 @@ export default function Navbar() {
           {links.map(([label, id]) => (
             <Link
               key={id}
-              href={id === "blog" ? "/blog" : "/#" + id}
+              href={
+                path === "/" ? "#" + id : id === "blog" ? "/blog" : "/#" + id
+              }
               aria-current={
                 (path.startsWith("/blog") ? id === "blog" : section === id)
                   ? "location"
@@ -97,6 +118,7 @@ export default function Navbar() {
               {label}
             </Link>
           ))}
+          <i aria-hidden="true" className="waypoint" />
         </nav>
         <div className="header-actions">
           <button
@@ -128,6 +150,9 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+      {path === "/" && (
+        <i ref={progress} className="read-line" aria-hidden="true" />
+      )}
     </header>
   );
 }

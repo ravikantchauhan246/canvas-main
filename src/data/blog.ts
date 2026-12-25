@@ -54,7 +54,10 @@ const readPost = cache((slug: string) => {
   return { content, metadata: data as Metadata };
 });
 
-function metadata(content: Omit<Article, "body">, publishedAt: string): Metadata {
+function metadata(
+  content: Omit<Article, "body">,
+  publishedAt: string,
+): Metadata {
   return {
     title: content.title,
     summary: content.summary,
@@ -86,16 +89,24 @@ export const getPost = cache(async (slug: string) => {
   };
 });
 
-export async function getBlogPosts() {
+export async function getBlogPosts(limit?: number) {
   if (!configured)
-    return getMDXFiles("content").map((file) => {
-      const slug = path.basename(file, ".mdx");
-      return { slug, metadata: readPost(slug).metadata };
-    });
-  const { data, error } = await reader()
+    return getMDXFiles("content")
+      .map((file) => {
+        const slug = path.basename(file, ".mdx");
+        return { slug, metadata: readPost(slug).metadata };
+      })
+      .sort((a, b) =>
+        b.metadata.publishedAt.localeCompare(a.metadata.publishedAt),
+      )
+      .slice(0, limit);
+  const query = reader()
     .from("blog_posts")
-    .select("slug,published_at,title:content->>title,summary:content->>summary,tags:content->tags")
+    .select(
+      "slug,published_at,title:content->>title,summary:content->>summary,tags:content->tags",
+    )
     .order("published_at", { ascending: false });
+  const { data, error } = await (limit ? query.limit(limit) : query);
   if (error) throw new Error("Could not load the blog.");
   return data.map(({ slug, title, summary, published_at, tags }) => ({
     slug: slug as string,
