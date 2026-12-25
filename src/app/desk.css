@@ -163,20 +163,22 @@ html:has(#hero) {
   container-type: inline-size;
   pointer-events: none;
 }
-.sway,
-.webbing {
+.sway {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.sway {
   perspective: 1450px;
   transform: translate(12.29%, -0.38%) rotate(-5deg);
 }
 .webbing {
-  overflow: visible;
-  filter: drop-shadow(1cqw 1.3cqw 2cqw #58210832);
+  /* Keep the whole swing inside the SVG paint area, including above the card. */
+  position: absolute;
+  bottom: 0;
+  left: -125%;
+  width: 350%;
+  height: 250%;
+  overflow: hidden;
 }
 .strap-mark {
   color: #301d14;
@@ -755,7 +757,7 @@ html:has(#hero) {
   letter-spacing: 0.06em;
 }
 .skill-info h3,
-.post-link h3 {
+.post-link {
   font-size: clamp(30px, 2.7vw, 43px);
   letter-spacing: -0.054em;
   line-height: 1.17;
@@ -1160,13 +1162,21 @@ html:has(#hero) {
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  padding: 25px 0;
+  /* Reserve the three-line title, date, gap, padding and borders before fetch. */
+  min-height: calc(3lh + 48px);
+  padding: 12px 0;
   width: 100%;
   border-block: 1px solid var(--rule);
   text-align: left;
   margin: 36px 0 0;
 }
+.post-link:empty,
+.writing-scene[aria-busy="true"] :is(.sticker, .grip) {
+  visibility: hidden;
+}
 .post-link h3 {
+  font: inherit;
+  letter-spacing: inherit;
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1175,8 +1185,9 @@ html:has(#hero) {
   margin: 5px 0 0;
 }
 .post-link time {
+  display: block;
   text-transform: uppercase;
-  font: 500 12px var(--mono);
+  font: 500 12px/17px var(--mono);
   color: var(--accent);
   letter-spacing: 0.055em;
 }
@@ -1713,6 +1724,10 @@ footer a {
     bottom: 1px;
     font-size: 11px;
   }
+  #about {
+    /* Keep the strap below the fixed header on direct links to the pass. */
+    scroll-margin-top: var(--header);
+  }
   #about .copy {
     padding-top: 11px;
   }
@@ -1773,7 +1788,6 @@ footer a {
     margin: 0;
   }
   .post-link {
-    padding: 16px 0;
     margin-top: 22px;
   }
   .go-round {

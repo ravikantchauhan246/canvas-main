@@ -26,10 +26,12 @@ function mark({ ax, ay, mx, my, bx, by, stretch }: Pose, index: number) {
 }
 
 export function Ribbon() {
+  // Same origin as the pass, with 1000 units per card width. Include the
+  // anchor and the full drag range so a mobile repaint never clips the path.
   return (
     <svg
       className="webbing"
-      viewBox="-500 -705 1000 1410"
+      viewBox="-1750 -2820 3500 3525"
       fill="none"
       aria-hidden="true"
     >
@@ -45,6 +47,7 @@ export function Ribbon() {
         </pattern>
         <path id="strap" d={curve(initial)} />
       </defs>
+      <use href="#strap" x="10" y="13" stroke="#58210818" strokeWidth="185" />
       <use href="#strap" stroke="#8c2c05" strokeWidth="165" />
       <use href="#strap" stroke="#d64108" strokeWidth="158" />
       <use href="#strap" stroke="#ff842f" strokeWidth="145" />

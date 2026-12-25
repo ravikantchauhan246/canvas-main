@@ -149,7 +149,8 @@ function Disk({ label }: { label: Label | null }) {
 
 export function Writing() {
   const section = useRef<HTMLElement>(null);
-  const [latest, setLatest] = useState<Label | null>(null);
+  // An empty archive (null) has its own label. Don't flash it while loading.
+  const [latest, setLatest] = useState<Label | null>();
   const [reading, open] = useState(false);
   useEffect(() => {
     const request = new AbortController();
@@ -166,7 +167,7 @@ export function Writing() {
             if (!request.signal.aborted) setLatest(post);
           })
           .catch(() => {
-            /* Leave the link to the full archive available. */
+            if (!request.signal.aborted) setLatest(null);
           });
       },
       { rootMargin: "720px" },
@@ -194,7 +195,7 @@ export function Writing() {
             Notes on software development, life and the things I’m learning
             along the way.
           </p>
-          {latest && (
+          {latest ? (
             <Link
               className="post-link"
               href={href}
@@ -216,12 +217,14 @@ export function Writing() {
                 <ArrowUpRight />
               </div>
             </Link>
+          ) : (
+            <div className="post-link" aria-hidden="true" />
           )}
           <Link href="/blog" className="linebtn">
             All articles <ArrowUpRight />
           </Link>
         </div>
-        <div className="visual writing-scene">
+        <div className="visual writing-scene" aria-busy={latest === undefined}>
           <Link
             href={href}
             prefetch={false}
@@ -229,7 +232,7 @@ export function Writing() {
             className="disk"
             onNavigate={preview}
           >
-            <Disk label={latest} />
+            <Disk label={latest ?? null} />
           </Link>
           <Link
             className="grip"

@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/navbar";
 import { DATA } from "@/data/resume";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+
+// Preload the face used for headings and body copy. Fontsource still supplies
+// additional scripts on demand for articles.
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--inter",
+});
 
 const title = `${DATA.name} — Software Developer`;
 export const metadata: Metadata = {
@@ -35,7 +45,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <body>
+      <body className={inter.variable}>
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
