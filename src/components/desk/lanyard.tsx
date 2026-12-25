@@ -22,7 +22,9 @@ function mark({ ax, ay, mx, my, bx, by, stretch }: Pose, index: number) {
     u * (ax - mx) + t * (mx - bx),
     u * (my - ay) + t * (by - my),
   );
-  return `translate(${1000 * x} ${1000 * y}) rotate(${(tilt * 180) / Math.PI}) scale(1 ${Math.min(1.45, stretch)})`;
+  // atan2 can differ in the last decimal between server and browser.
+  const degrees = ((tilt * 180) / Math.PI).toFixed(4);
+  return `translate(${1000 * x} ${1000 * y}) rotate(${degrees}) scale(1 ${Math.min(1.45, stretch)})`;
 }
 
 export function Ribbon() {
