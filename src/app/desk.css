@@ -909,21 +909,6 @@ html:has(#hero) {
   margin-top: 32px;
   font-size: clamp(11px, 1vw, 13px);
 }
-.cue button {
-  position: relative;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
-}
-.cue button::after {
-  content: "";
-  position: absolute;
-  inset: -10px 0;
-}
-.cue button:hover {
-  text-decoration-color: currentColor;
-}
 #skills .copy {
   max-width: min(96%, 488px);
 }
@@ -952,6 +937,11 @@ html:has(#hero) {
   cursor: grab;
   touch-action: none;
   -webkit-touch-callout: none;
+}
+.cord-hit:focus-visible {
+  outline: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.25;
 }
 .cord-hit:active {
   cursor: grabbing;

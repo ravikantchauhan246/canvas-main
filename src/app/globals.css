@@ -448,16 +448,9 @@ strong {
   height: 17px;
   stroke-width: 1.8;
 }
-.rc-controls .rc-apps,
-.rc-controls .rc-pluck {
+.rc-controls .rc-apps {
   padding: 0 15px;
 }
-.rc-controls .rc-pluck {
-  order: -1;
-  border-color: transparent;
-  color: var(--secondary);
-}
-.rc-pluck svg,
 .rc-power,
 .rc-top b span,
 .rc-guide h3 span {
@@ -561,15 +554,6 @@ html:has(.rc-viewer:modal, .rc-guide:modal) {
   font-size: 15px;
   line-height: 1.38;
 }
-@media (max-width: 870px) {
-  .rc-controls .rc-pluck span {
-    display: none;
-  }
-  .rc-controls .rc-pluck {
-    padding: 0;
-    border-color: var(--rule);
-  }
-}
 @media (max-width: 840px) {
   .rc-stage {
     width: min(94vw, calc(var(--mobile-height, 100svh) * 0.52), 530px);
@@ -586,9 +570,6 @@ html:has(.rc-viewer:modal, .rc-guide:modal) {
   }
   .rc-controls .rc-apps {
     padding-inline: 12px;
-  }
-  .rc-controls .rc-pluck {
-    display: none;
   }
 }
 @media (max-width: 580px) {

@@ -1,11 +1,4 @@
-import { useRef } from "react";
-import {
-  Activity,
-  ChevronsDown,
-  ReceiptText,
-  RotateCcw,
-  Scissors,
-} from "lucide-react";
+import { ChevronsDown, ReceiptText, RotateCcw, Scissors } from "lucide-react";
 import type { DATA } from "@/data/resume";
 import { dates, indexText, type Job } from "@/lib/portfolio";
 import { Brand } from "../brand";
@@ -30,7 +23,6 @@ export function ReceiptPrinter({
   next: () => void;
   replay: () => void;
 }) {
-  const pluck = useRef<HTMLButtonElement>(null);
   const { printer, tear, feed, reprint } = usePaperFeed(copy, next, replay);
   const period = job ? dates(job) : "";
   const dateline = [period, job?.location].filter(Boolean).join(" · ");
@@ -38,7 +30,7 @@ export function ReceiptPrinter({
   return (
     <div className="visual print-scene">
       <div ref={printer} className="printer">
-        <DeviceCable device="printer" button={pluck} />
+        <DeviceCable device="printer" />
         <div className="machine">
           <div className="brandline">
             <Brand />
@@ -132,10 +124,6 @@ export function ReceiptPrinter({
         <button type="button" className="grip" ref={reprint}>
           <RotateCcw />
           Replay print
-        </button>
-        <button type="button" className="grip" ref={pluck}>
-          <Activity />
-          Pluck cable
         </button>
       </div>
     </div>

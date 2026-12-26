@@ -22,7 +22,7 @@ Imagine the opening spread of a Swiss design annual photographed in a product st
 - At 1440 × 900 use roughly 7.5% side margins, a restrained 96px header and a single-screen hero. Place a custom slanted RC monogram with a burnt orange full stop at the left. Center Home, About, Experience, Skills and Blog with a tiny burnt orange dot marking the current destination. At right, add a theme toggle and a black “Let’s talk ↗” pill. Keep the header quiet and legible as content passes underneath.
 - Give the left column 46% of the content width. Start with a short burnt orange line and a tracked uppercase “Software Developer” label. Set “Ravikant” and “Chauhan.” on separate lines in a single real H1. Use roughly 8.4vw type, weight 600, tight spacing and a burnt orange period. Check letter pairs for collisions.
 - Place the actions directly below the name. Keep employer and technology details in the profile and experience sections. Add a burnt orange “View experience ↓” button and an outlined “Résumé” download with a clean line icon. Keep the copy readable before JavaScript loads.
-- Place the monitor directly on the warm background in the right half. Along the bottom, align the social icons and Pune location link at left with the cable, apps, pause, power and expand controls at right.
+- Place the monitor directly on the warm background in the right half. Along the bottom, align the social icons and Pune location link at left with the apps, pause, power and expand controls at right.
 - Make dark mode feel like the same object photographed against charcoal velvet. Tune the ink, muted text, outlines and focus states independently.
 
 ## Signature interaction

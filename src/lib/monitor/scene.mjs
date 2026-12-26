@@ -53,7 +53,7 @@ export function mountMonitor(
   }
   canvas.setAttribute(
     "aria-label",
-    "RC-01 interactive computer. Tap the screen for apps, pull the cable or drag to rotate. Press ? for controls.",
+    "RC-01 interactive computer. Tap the screen for apps or drag to rotate. Press ? for controls.",
   );
   host.append(canvas, input, report);
   const env = new RoomEnvironment(),
@@ -341,7 +341,7 @@ export function mountMonitor(
   }
   function modeChanged(mode) {
     const help = {
-      home: "Tap the screen · Pull the cable · Drag to turn",
+      home: "Tap the screen · Drag to turn",
       menu: "Choose an app · Esc for home",
       profile: "Browse with the arrows · Esc for apps",
       terminal: "Type a command or tap a shortcut",
@@ -374,7 +374,7 @@ export function mountMonitor(
     if (!paused) wire.kick(on ? 2.3 : -1, 1, 0);
     if (apps.ss.mode !== "home") apps.open("home");
     hint = on
-      ? "Tap the screen · Pull the cable · Drag to turn"
+      ? "Tap the screen · Drag to turn"
       : "Press the orange key to power on";
     publish();
     refreshScreen();
@@ -554,7 +554,6 @@ export function mountMonitor(
     power: "Power",
     minus: "Brightness down",
     plus: "Brightness up",
-    wire: "Pull and release",
     badge: "Open profile",
     fan: "Switch fan speed",
     tint: "Change phosphor",

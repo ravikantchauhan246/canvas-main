@@ -3,7 +3,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import {
-  Activity,
   CircleHelp,
   Expand,
   House,
@@ -161,16 +160,6 @@ export function Monitor({ cards }: { cards: string[][] }) {
         >
           <AppIcon />
           <span>{mode === "menu" ? "Home" : "Apps"}</span>
-        </button>
-        <button
-          type="button"
-          className="rc-pluck"
-          aria-label="Pluck cable"
-          title="Pluck the orange cable"
-          onClick={() => scene.current?.pluck()}
-        >
-          <Activity />
-          <span>Pluck cable</span>
         </button>
         {full && (
           <button

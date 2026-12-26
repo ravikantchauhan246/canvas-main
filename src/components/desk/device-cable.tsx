@@ -1,15 +1,9 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 import { keypadCable } from "@/lib/keypad-cable";
 
 const initial = keypadCable().path();
 
-export function DeviceCable({
-  button,
-  device,
-}: {
-  device: "keypad" | "printer";
-  button: RefObject<HTMLButtonElement | null>;
-}) {
+export function DeviceCable({ device }: { device: "keypad" | "printer" }) {
   const wire = device + "-wire";
   const shadow = device + "-wire-shadow";
   const root = useRef<SVGSVGElement>(null);
@@ -102,10 +96,13 @@ export function DeviceCable({
       drag = null;
       release(tap);
     }
-    button.current!.addEventListener(
-      "click",
-      () => {
-        if (!drag) release(true);
+    // The wire itself is the control for both pointer and keyboard users.
+    hit.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        if (!event.repeat && !drag) release(true);
       },
       { signal },
     );
@@ -121,7 +118,7 @@ export function DeviceCable({
       controller.abort();
       stop();
     };
-  }, [button, wire]);
+  }, [wire]);
 
   return (
     <svg
@@ -129,7 +126,6 @@ export function DeviceCable({
       className={device === "keypad" ? "orange-cord" : "printer-cord"}
       viewBox="0 -112 190 138"
       fill="none"
-      aria-hidden="true"
     >
       <defs>
         <path id={wire} d={initial} />
@@ -184,6 +180,9 @@ export function DeviceCable({
       <path
         d={initial}
         className="cord-hit"
+        tabIndex={0}
+        role="button"
+        aria-label={device === "keypad" ? "Keypad cable" : "Printer cable"}
         stroke="transparent"
         strokeWidth="34"
         vectorEffect="non-scaling-stroke"

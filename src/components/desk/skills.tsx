@@ -135,7 +135,6 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
   // makes the indicator spin backwards.
   const [position, setPosition] = useState(initial);
   const selected = dialIndex(position, count);
-  const pluck = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const skill = skills[selected];
   const bank = Math.floor(selected / bankSize);
@@ -257,17 +256,12 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
           )}
           <span className="cue">
             <MousePointerClick />
-            <span>
-              Turn the dial, press a key or{" "}
-              <button ref={pluck} type="button">
-                pluck the cable
-              </button>
-            </span>
+            Turn the dial or press a key
           </span>
         </div>
         <div className="visual keys-scene">
           <div className="device">
-            <DeviceCable device="keypad" button={pluck} />
+            <DeviceCable device="keypad" />
             <div className="deck">
               <div className="deck-header">
                 <div className="brandline">
