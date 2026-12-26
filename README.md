@@ -33,14 +33,14 @@ With the monitor focused, press **A** for apps, **1–4** to choose one, **W** t
 
 ## Explore the desk
 
-Pull the pass, clip or orange strap in any direction. Release to let it bounce back, or catch it during the swing. Tap the card or press Enter to flip it and see the portfolio QR code. Replay the printer feed to see work and education. Drag around the skill dial clockwise to move forward or counterclockwise to go back. A full turn cycles through all ten skills. The keypad and arrow keys also select skills. Reduced motion shows the complete receipt immediately and skips movement effects.
+Pull the pass, clip or orange strap in any direction. Release to let it bounce back, or catch it during the swing. Tap the card or press Enter to flip it and see the portfolio QR code. Replay the printer feed to see work and education. Drag around the skill dial clockwise to move forward or counterclockwise to go back. Each full turn advances ten positions. Additional skills use new keyboard banks. Pluck the orange cable or drag it and release. The keypad and arrow keys also select skills. Reduced motion shows the complete receipt immediately and skips movement effects.
 
 The blog disk loads the latest published article from `/api/blog/latest` as it approaches the viewport. Open it to read the article in place, or follow **All articles** to `/blog`. Press Escape to close the reader. Both views use the same public data and article renderer. If there is no latest article, the disk links to the archive.
 
 ## Update content
 
-- Edit `src/data/resume.tsx` for the portfolio, profile links and PDF data. Keep the legacy example projects and hackathons hidden. The generated PDF lives at `/resume.pdf`. Review its layout after changing the text.
-- Edit `src/data/skills.ts` for keypad examples. Its skill names also populate the monitor and résumé. The pass QR code in `public/portfolio-qr.svg` points to https://ravikantchauhan.tech.
+- Edit `src/data/resume.tsx` for contact, profile and education details. Keep the legacy example projects and hackathons hidden. The generated PDF lives at `/resume.pdf`. Review its layout after changing the text.
+- Manage roles and skills at `/admin` after [one-time portfolio setup](PORTFOLIO-SETUP.md). The monitor and résumé use published data. The original data in `src/data/portfolio.json` provides a fallback. The pass QR code in `public/portfolio-qr.svg` points to https://ravikantchauhan.tech.
 - Open `/admin` to manage articles. Follow [Blog Studio setup](BLOG-SETUP.md) for Supabase and Vercel. Without configuration, the public blog reads `content/*.mdx`, and `pnpm dev` offers a browser-only demo.
 - The contact form uses the existing Web3Forms destination. Exercise submissions with a mocked endpoint during development. The plane flies on a successful response.
 - The monitor lives in `src/components/monitor.tsx` and `src/lib/monitor/`. Keep `public/rc-01.webp` and `public/rc-01-dark.webp` in sync with the initial view. These stills appear during loading and when WebGL 2 is unavailable. Update `public/portfolio.png` if the hero design changes.

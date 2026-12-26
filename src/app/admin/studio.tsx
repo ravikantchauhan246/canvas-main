@@ -7,6 +7,8 @@ import {
   ArrowUpRight,
   ArrowRight,
   BookOpen,
+  BriefcaseBusiness,
+  Keyboard,
   ChartNoAxesColumn,
   CheckCheck,
   ExternalLink,
@@ -28,10 +30,13 @@ import { Logo, Modal, dateText, errorMessage, unwrap, type BlogAPI } from "./ui"
 import MediaLibrary from "./media";
 
 const Editor = lazy(() => import("./editor"));
+const PortfolioPanel = lazy(() => import("./portfolio/panel"));
 const sections = [
   ["Articles", FileText],
   ["Media", ImageIcon],
   ["Insights", ChartNoAxesColumn],
+  ["Experience", BriefcaseBusiness],
+  ["Skills", Keyboard],
 ] as const;
 type Section = (typeof sections)[number][0];
 const filters = ["All", "Published", "Draft", "Scheduled"] as const;
@@ -231,6 +236,7 @@ export default function Studio({ mode }: { mode: Mode }) {
   );
   const visible = matches.filter((e) => filter === "All" || stateOf(e.blog_posts) === filter);
   const theme = resolvedTheme === "dark" ? "light" : "dark";
+  const portfolio = section === "Experience" || section === "Skills";
   if (editing)
     return (
       <main className="studio" id="main">
@@ -275,8 +281,8 @@ export default function Studio({ mode }: { mode: Mode }) {
           ))}
         </div>
         <div className="studio-utils">
-          <a href="/blog" target="_blank" rel="noreferrer">
-            View blog <ArrowUpRight size={17} />
+          <a href={portfolio ? section === "Skills" ? "/#skills" : "/#work" : "/blog"} target="_blank" rel="noreferrer">
+            {portfolio ? "View site" : "View blog"} <ArrowUpRight size={17} />
           </a>
           <button
             className="ico"
@@ -289,7 +295,7 @@ export default function Studio({ mode }: { mode: Mode }) {
         <div className="studio-account">
           <b>RC</b>
           <div>
-            <strong>{demo ? "Local preview" : "Blog owner"}</strong>
+            <strong>{demo ? "Local preview" : "Owner"}</strong>
             <small>{demo ? "This browser only" : email}</small>
           </div>
           {!demo && (
@@ -332,7 +338,11 @@ export default function Studio({ mode }: { mode: Mode }) {
           </p>
         )}
         {message && <p role="alert">{message}</p>}
-        {section === "Articles" ? (
+        {portfolio ? (
+          <Suspense fallback={<div className="nothing">Opening portfolio…</div>}>
+            <PortfolioPanel key={section} section={section === "Experience" ? "experience" : "skills"} demo={demo} />
+          </Suspense>
+        ) : section === "Articles" ? (
           <>
             <div className="studio-tools">
               <div className="studio-filters">

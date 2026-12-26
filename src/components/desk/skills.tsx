@@ -1,21 +1,28 @@
 "use client";
 import { Brand } from "@/components/brand";
 import { gsap } from "gsap";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   CodeXml,
   Zap,
+  Cloud,
+  GitBranch,
+  Terminal,
+  Server,
+  Globe,
+  Layers,
+  Braces,
   Database,
   MousePointerClick,
 } from "lucide-react";
 import { Kicker, Title } from "./elements";
-import { skills } from "@/data/skills";
+import { bankSize, indexText, keyText, type Skill } from "@/lib/portfolio";
 import { dialIndex, stepsTo } from "@/lib/rotary";
 import { KeypadCable } from "./keypad-cable";
 import { SkillDial } from "./skill-dial";
-function CapIcon({ name }: { name: string }) {
+export function CapIcon({ name, label }: { name: string; label: string }) {
   if (name === "Apex") return <CodeXml />;
   if (name === "LWC") return <Zap fill="currentColor" />;
   if (name === "React")
@@ -90,24 +97,86 @@ function CapIcon({ name }: { name: string }) {
         C<span>++</span>
       </b>
     );
-  return name === "Previous" ? <ArrowLeft /> : <ArrowRight />;
+  const Icon = {
+    Cloud,
+    Git: GitBranch,
+    Terminal,
+    Server,
+    Globe,
+    Layers,
+    Braces,
+  }[name];
+  return Icon ? <Icon /> : <b>{label.slice(0, 2).toUpperCase()}</b>;
 }
-const count = skills.length;
-const names = [...skills.map((skill) => skill.name), "Previous", "Next"];
-export function Skills() {
+
+export function Skills({
+  skills,
+  initial = 0,
+}: {
+  skills: Skill[];
+  initial?: number;
+}) {
+  if (!skills.length)
+    return (
+      <section className="chapter" id="skills">
+        <div className="wrap copy">
+          <Kicker n="03">Toolkit</Kicker>
+          <Title>Skills</Title>
+          <p className="blurb">Skills are being updated.</p>
+        </div>
+      </section>
+    );
+  return <Keypad skills={skills} initial={initial} />;
+}
+
+function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
+  const count = skills.length;
   // Keep complete turns so crossing between the last and first skills never
   // makes the indicator spin backwards.
-  const [position, setPosition] = useState(0);
+  const [position, setPosition] = useState(initial);
   const selected = dialIndex(position, count);
   const pluck = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const skill = skills[selected];
+  const bank = Math.floor(selected / bankSize);
+  const first = bank * bankSize;
+  const banks = Math.ceil(count / bankSize);
+  const previousBank = useRef(bank);
+  useEffect(() => {
+    if (previousBank.current === bank) return;
+    previousBank.current = bank;
+    if (!grid.current || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const wave = gsap.fromTo(
+      grid.current.querySelectorAll(".key[aria-pressed] .cap"),
+      { yPercent: 6 },
+      {
+        yPercent: 0,
+        duration: 0.26,
+        stagger: 0.022,
+        overwrite: true,
+        ease: "back.out(2)",
+        clearProps: "transform",
+      },
+    );
+    return () => {
+      wave.revert();
+    };
+  }, [bank]);
+  const pendingFocus = useRef(false);
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    pendingFocus.current = false;
+    grid.current
+      ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  }, [selected]);
   function turn(steps: number) {
     setPosition((current) => current + steps);
   }
-  function press(i: number) {
+  function press(i: number, slot: number) {
     turn(i < count ? stepsTo(position, i, count) : i === count ? -1 : 1);
-    const cap = grid.current?.querySelectorAll(".cap")[i];
+    const cap = grid.current?.querySelectorAll(".cap")[slot];
     if (cap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       gsap.fromTo(
         cap,
@@ -125,10 +194,8 @@ export function Skills() {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     const next = dialIndex(position + (e.key === "ArrowLeft" ? -1 : 1), count);
-    press(next);
-    grid.current
-      ?.querySelectorAll<HTMLButtonElement>(".key")
-      [next].focus({ preventScroll: true });
+    pendingFocus.current = true;
+    press(next, next % bankSize);
   }
   return (
     <section className="chapter" id="skills">
@@ -136,11 +203,58 @@ export function Skills() {
         <div className="copy">
           <Kicker n="03">Toolkit</Kicker>
           <Title>Skills</Title>
-          <div key={skill.name} className="skill-info" aria-live="polite">
-            <p className="token">{skill.category}</p>
-            <h3>{skill.name}</h3>
-            <p className="blurb">{skill.description}</p>
+          {/* Reserve the height of the longest published text so the keypad
+              stays under the pointer when a skill or bank changes. */}
+          <div className="skill-stack" aria-live="polite">
+            {skills.map((entry, i) => (
+              <div
+                key={i}
+                className={i === selected ? "skill-info" : "skill-measure"}
+                aria-hidden={i !== selected}
+              >
+                <p className="token">{entry.category}</p>
+                <h3>{entry.name}</h3>
+                <p className="blurb">{entry.description}</p>
+              </div>
+            ))}
           </div>
+          {banks > 1 && (
+            <div
+              className="bank-select"
+              role="group"
+              aria-label="Keyboard banks"
+            >
+              <button
+                type="button"
+                aria-label="Previous bank"
+                onClick={() =>
+                  turn(
+                    stepsTo(
+                      position,
+                      ((bank + banks - 1) % banks) * bankSize,
+                      count,
+                    ),
+                  )
+                }
+              >
+                <ArrowLeft />
+              </button>
+              <span>
+                Bank {indexText(bank + 1)} / {indexText(banks)}
+              </span>
+              <button
+                type="button"
+                aria-label="Next bank"
+                onClick={() =>
+                  turn(
+                    stepsTo(position, ((bank + 1) % banks) * bankSize, count),
+                  )
+                }
+              >
+                <ArrowRight />
+              </button>
+            </div>
+          )}
           <span className="cue">
             <MousePointerClick />
             <span>
@@ -167,10 +281,10 @@ export function Skills() {
                 </div>
                 <div className="key-screen">
                   <small>{String(selected + 1).padStart(2, "0")}</small>
-                  <span>{skill.name}</span>
+                  <span>{keyText(skill)}</span>
                 </div>
                 <i className="keypad-led" aria-hidden="true" />
-                <SkillDial position={position} turn={turn} />
+                <SkillDial skills={skills} position={position} turn={turn} />
               </div>
               <div
                 className="keygrid"
@@ -179,25 +293,48 @@ export function Skills() {
                 ref={grid}
                 onKeyDown={navigate}
               >
-                {names.map((name, i) => (
+                {Array.from({ length: bankSize }, (_, i) => {
+                  const index = first + i;
+                  const item = skills[index];
+                  const label = item ? keyText(item) : "";
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={!item}
+                      aria-hidden={!item}
+                      aria-label={item?.name}
+                      onClick={() => press(index, i)}
+                      aria-pressed={item ? selected === index : undefined}
+                      className={
+                        "key " +
+                        (item?.color === "orange"
+                          ? "tangerine"
+                          : (item?.color ?? "ivory"))
+                      }
+                    >
+                      <div className="cap">
+                        {item && (
+                          <div className="cap-top">
+                            <CapIcon name={item.icon} label={label} />
+                            <span>{label}</span>
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+                {["Previous", "Next"].map((name, i) => (
                   <button
+                    type="button"
                     key={name}
                     aria-label={name}
-                    onClick={() => press(i)}
-                    aria-pressed={i < count ? selected === i : undefined}
-                    className={
-                      "key " +
-                      (name === "Apex" || name === "LWC"
-                        ? "tangerine"
-                        : i >= count
-                          ? "graphite"
-                          : "ivory")
-                    }
+                    className="key graphite"
+                    onClick={() => press(count + i, bankSize + i)}
                   >
                     <div className="cap">
                       <div className="cap-top">
-                        <CapIcon name={name} />
-                        {i < count && <span>{name}</span>}
+                        {i === 0 ? <ArrowLeft /> : <ArrowRight />}
                       </div>
                     </div>
                   </button>

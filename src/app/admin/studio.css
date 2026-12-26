@@ -1083,3 +1083,9 @@ body:has(.studio-modal[open]) {
     padding-inline: 11px;
   }
 }
+
+@media (max-width: 680px) {
+  .studio-sections button svg {display:none}
+  .studio-sections button {font-size:clamp(11px,3.1vw,14px);padding:11px 3px}
+  .studio-sections {gap:2px}
+}

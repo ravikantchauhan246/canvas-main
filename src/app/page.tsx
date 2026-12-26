@@ -10,6 +10,8 @@ import Contact from "@/components/Contact";
 import { Motion } from "@/components/motion";
 import { Monitor } from "@/components/monitor";
 
+import { portfolio, logoBase } from "@/lib/public-portfolio";
+import { dates, keyText } from "@/lib/portfolio";
 import { DATA } from "@/data/resume";
 
 function Socials() {
@@ -46,8 +48,13 @@ function ResumeLink({ label = "Résumé" }: { label?: string }) {
 
 export const metadata = { alternates: { canonical: "/" } };
 
-export default function Page() {
-  const job = DATA.work[0];
+export const revalidate = 300;
+
+export default async function Page() {
+  const { experience, skills } = await portfolio();
+  const job = experience[0];
+  const stack = skills.slice(0, 10).map(keyText);
+  const fit = (s: string) => (s.length <= 32 ? s : s.slice(0, 31) + "…");
   const [first, last] = DATA.name.split(" ");
   return (
     <main id="main">
@@ -73,17 +80,23 @@ export default function Page() {
           <Monitor
             cards={[
               [DATA.name, "Software Developer", DATA.location],
-              [
-                "Experience",
-                job.company,
-                job.title,
-                job.start + " – " + job.end,
-              ],
+              job
+                ? [
+                    "Experience",
+                    fit(job.company),
+                    fit(job.title),
+                    fit(dates(job)),
+                  ]
+                : [
+                    "Education",
+                    fit(DATA.education[0].school),
+                    fit(DATA.education[0].degree),
+                  ],
               [
                 "Stack",
-                DATA.skills.slice(0, 4).join("   "),
-                DATA.skills.slice(4, 7).join("   "),
-                DATA.skills.slice(7).join("   "),
+                fit(stack.slice(0, 4).join("   ")),
+                fit(stack.slice(4, 7).join("   ")),
+                fit(stack.slice(7).join("   ")),
               ],
             ]}
           />
@@ -103,10 +116,10 @@ export default function Page() {
       </section>
 
       <Profile name={DATA.name} location={DATA.location} />
-      <Experience job={job} uni={DATA.education[0]}>
+      <Experience jobs={experience} logoBase={logoBase} uni={DATA.education[0]}>
         <ResumeLink label="Download résumé" />
       </Experience>
-      <Skills />
+      <Skills skills={skills} />
       <Writing />
       <section className="chapter" id="contact">
         <div className="wrap body-grid">

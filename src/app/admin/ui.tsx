@@ -14,7 +14,7 @@ export function Logo() {
         <path d="M57 12h-9c-2-6-12-2-12 7 0 7 7 9 11 2h9C50 39 27 37 27 21 27 0 55-7 57 12" />
         <circle cx="57" cy="29.5" r="4" fill="var(--accent)" />
       </svg>{" "}
-      <span>Blog studio</span>
+      <span>Studio</span>
     </div>
   );
 }

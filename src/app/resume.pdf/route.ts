@@ -1,10 +1,14 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { DATA } from "@/data/resume";
+import { portfolio } from "@/lib/public-portfolio";
+import { dates } from "@/lib/portfolio";
 
+export const revalidate = 300;
 export const dynamic = "force-static";
 
 // Keep the downloadable, selectable-text CV in sync with the portfolio.
 export async function GET() {
+  const { experience, skills } = await portfolio();
   const pdf = await PDFDocument.create();
   pdf.setTitle(DATA.name + " — Résumé");
   pdf.setAuthor(DATA.name);
@@ -17,26 +21,42 @@ export async function GET() {
   const width = 595 - 2 * margin;
   let page = pdf.addPage([595, 842]);
   let y = 780;
-  function line(text: string, size = 11, font = regular, color = gray) {
-    if (y < margin) {
+  const alphabet = new Set(regular.getCharacterSet());
+  function ensureSpace(height: number) {
+    if (y < margin + height) {
       page = pdf.addPage([595, 842]);
       y = 780;
     }
-    page.drawText(text, { x: margin, y, size, font, color });
-    y -= size * 1.6;
   }
-  function paragraph(text: string) {
+  function line(text: string, size = 11, font = regular, color = gray) {
+    // The built-in PDF fonts use WinAnsi. Keep unsupported glyphs from breaking downloads.
+    const clean = Array.from(text.replace(/\s+/g, " "), (c) =>
+      alphabet.has(c.codePointAt(0)!) ? c : "?",
+    ).join("");
+    function draw(row: string) {
+      ensureSpace(0);
+      page.drawText(row, { x: margin, y, size, font, color });
+      y -= size * 1.6;
+    }
     let row = "";
-    for (const word of text.split(" ")) {
-      if (regular.widthOfTextAtSize(row + " " + word, 11) > width) {
-        line(row);
+    for (const word of clean.split(" ")) {
+      if (row && font.widthOfTextAtSize(row + " " + word, size) > width) {
+        draw(row);
         row = "";
       }
-      row = row ? row + " " + word : word;
+      if (row) row += " ";
+      for (const c of word) {
+        if (font.widthOfTextAtSize(row + c, size) > width) {
+          draw(row);
+          row = "";
+        }
+        row += c;
+      }
     }
-    line(row);
+    if (row) draw(row);
   }
   function heading(name: string) {
+    ensureSpace(84);
     y -= 22;
     line(name.toUpperCase(), 10, bold, accent);
     page.drawLine({
@@ -57,24 +77,30 @@ export async function GET() {
     10,
   );
   heading("Profile");
-  paragraph(DATA.summary);
-  heading("Experience");
-  for (const job of DATA.work) {
+  line(DATA.summary);
+  if (experience.length) heading("Experience");
+  for (const job of experience) {
+    ensureSpace(60);
     line(job.title + " — " + job.company, 14, bold, ink);
-    line(job.start + " – " + job.end + "    |    " + job.location);
+    line(
+      [dates(job), job.kind, job.location].filter(Boolean).join("    |    "),
+    );
     y -= 4;
-    for (const sentence of job.description.split(/(?<=\.) /)) {
-      paragraph(sentence);
+    for (const sentence of (job.resume || job.description).split(/(?<=\.) /)) {
+      line(sentence);
       y -= 5;
     }
+    for (const point of [...job.responsibilities, ...job.achievements])
+      line("• " + point);
+    y -= 8;
   }
   heading("Education");
   for (const item of DATA.education) {
     line(item.degree, 14, bold, ink);
     line(item.school + "    |    " + item.start + " – " + item.end);
   }
-  heading("Skills");
-  line(DATA.skills.join("  /  "));
+  if (skills.length) heading("Skills");
+  line(skills.map((s) => s.name).join("  /  "));
 
   return new Response(new Uint8Array(await pdf.save()), {
     headers: {

@@ -1,0 +1,105 @@
+{
+  "experience": [
+    {
+      "company": "Jade Global",
+      "href": "https://www.jadeglobal.com/",
+      "location": "Onsite",
+      "title": "Associate Software Developer",
+      "start": "2025-08",
+      "end": "",
+      "kind": "",
+      "logo": "",
+      "description": "I work with teams across the business to translate their processes into Salesforce screens and automation.",
+      "technologies": [
+        "Salesforce",
+        "LWC",
+        "Apex"
+      ],
+      "responsibilities": [],
+      "achievements": [],
+      "resume": "Working as a Salesforce Developer at Jade Global, I specialize in building and customizing Salesforce applications using Lightning Web Components (LWC) and Apex. My role involves collaborating with cross-functional teams to design and implement scalable solutions that enhance business processes and improve user experiences. I am passionate about leveraging my technical skills to deliver high-quality software that meets client needs and drives organizational success."
+    }
+  ],
+  "skills": [
+    {
+      "name": "Apex",
+      "category": "Salesforce",
+      "description": "A trigger can receive 200 records at once. Collecting the IDs first turns 200 separate queries into one.",
+      "icon": "Apex",
+      "color": "orange",
+      "label": ""
+    },
+    {
+      "name": "LWC",
+      "category": "Salesforce",
+      "description": "A Lightning Web Component can validate an entry as you type, before it reaches the server.",
+      "icon": "LWC",
+      "color": "orange",
+      "label": ""
+    },
+    {
+      "name": "React",
+      "category": "Interface",
+      "description": "The monitor’s power button and its on-screen controls stay in sync through React state.",
+      "icon": "React",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "Next.js",
+      "category": "Web framework",
+      "description": "This portfolio uses Next.js to render each blog post at its own URL when it’s published.",
+      "icon": "Next.js",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "TypeScript",
+      "category": "Language",
+      "description": "The blog editor uses typed drafts to catch missing fields during development.",
+      "icon": "TypeScript",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "Node.js",
+      "category": "Runtime",
+      "description": "I can run the cable simulation without a browser and test how quickly it settles.",
+      "icon": "Node.js",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "Postgres",
+      "category": "Database",
+      "description": "The blog keeps drafts separate from public posts. A database policy releases scheduled posts on time.",
+      "icon": "Postgres",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "Docker",
+      "category": "Infrastructure",
+      "description": "A container bundles an app with its runtime so the same build can run on different machines.",
+      "icon": "Docker",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "Java",
+      "category": "Language",
+      "description": "An interface lets two classes handle the same request in different ways.",
+      "icon": "Java",
+      "color": "ivory",
+      "label": ""
+    },
+    {
+      "name": "C++",
+      "category": "Language",
+      "description": "A vector keeps its elements together in memory, which helps when scanning a large collection.",
+      "icon": "C++",
+      "color": "ivory",
+      "label": ""
+    }
+  ]
+}

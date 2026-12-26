@@ -5,18 +5,19 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { skills } from "@/data/skills";
+import { bankSize, type Skill } from "@/lib/portfolio";
 import { dialIndex, rotaryDrag, stepsTo } from "@/lib/rotary";
 
-const count = skills.length;
-
 export function SkillDial({
+  skills,
   position,
   turn,
 }: {
+  skills: Skill[];
   position: number;
   turn: (steps: number) => void;
 }) {
+  const count = skills.length;
   const index = dialIndex(position, count);
   const drag = useRef<{
     id: number;
@@ -31,7 +32,7 @@ export function SkillDial({
     drag.current = {
       id: event.pointerId,
       move: rotaryDrag(
-        count,
+        bankSize,
         knob.getBoundingClientRect(),
         event.clientX,
         event.clientY,
@@ -104,7 +105,7 @@ export function SkillDial({
     >
       <i
         style={{
-          transform: `rotate(${((position + (offset ?? 0)) * 360) / count}deg)`,
+          transform: `rotate(${((position + (offset ?? 0)) * 360) / bankSize}deg)`,
         }}
       />
     </div>

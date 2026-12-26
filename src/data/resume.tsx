@@ -1,4 +1,3 @@
-import { skills } from "./skills";
 import { Icons } from "@/components/icons";
 import { HomeIcon, NotebookIcon } from "lucide-react";
 
@@ -13,7 +12,6 @@ export const DATA = {
   summary:
     "I’m a Software Developer specializing in Salesforce, with hands-on experience in Lightning Web Components (LWC) and Apex. I enjoy building scalable, efficient, and user-friendly solutions that help businesses streamline processes and deliver better user experiences. Passionate about learning and exploring new technologies, I strive to create impactful applications that solve real-world problems.",
   avatarUrl: "https://avatars.githubusercontent.com/u/53376708?v=4",
-  skills: skills.map((skill) => skill.name),
   navbar: [
     { href: "/", icon: HomeIcon, label: "Home" },
     { href: "/blog", icon: NotebookIcon, label: "Blog" },
@@ -53,20 +51,6 @@ export const DATA = {
     },
   },
 
-  work: [
-    {
-      company: "Jade Global",
-      href: "https://www.jadeglobal.com/",
-      badges: [],
-      location: "Onsite",
-      title: "Associate Software Developer",
-      logoUrl: "/jadelogo.png",
-      start: "August 2025",
-      end: "Present",
-      description:
-        "Working as a Salesforce Developer at Jade Global, I specialize in building and customizing Salesforce applications using Lightning Web Components (LWC) and Apex. My role involves collaborating with cross-functional teams to design and implement scalable solutions that enhance business processes and improve user experiences. I am passionate about leveraging my technical skills to deliver high-quality software that meets client needs and drives organizational success.",
-    },
-  ],
   education: [
     {
       school: "Savitribai Phule Pune University",
