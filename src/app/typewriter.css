@@ -163,7 +163,7 @@
 .writer-deck::after {
   inset: -14cqw -4cqw auto;
   height: 72cqw;
-  background: url(/typewriter/typewriter.webp) center/contain no-repeat;
+  background: url(../../public/typewriter/typewriter.webp) center/contain no-repeat;
 }
 .writer-brand,
 .writer-lamp,
@@ -258,18 +258,18 @@
     filter 120ms;
 }
 .writer-keys button {
-  --key: url(/typewriter/letter.webp);
+  --key: url(../../public/typewriter/letter.webp);
   --key-width: 8cqw;
   font: 700 3.08cqw/1 var(--mono);
   color: #302820;
 }
 .writer-keys button[data-key="Backspace"] {
-  --key: url(/typewriter/delete.webp);
+  --key: url(../../public/typewriter/delete.webp);
   --key-width: 16cqw;
   color: #fff9ef;
 }
 .writer-keys div + div button:is(:first-child, :last-child) {
-  --key: url(/typewriter/shift.webp);
+  --key: url(../../public/typewriter/shift.webp);
   --key-width: 12cqw;
   font-size: 2.36cqw;
   color: #fff9ef;
@@ -282,7 +282,7 @@
   fill: #ff772c;
 }
 .typewriter .send-bar {
-  --key: url(/typewriter/send.webp);
+  --key: url(../../public/typewriter/send.webp);
   position: absolute;
   width: 48%;
   height: 11cqw;

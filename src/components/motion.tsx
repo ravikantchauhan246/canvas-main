@@ -1,10 +1,37 @@
 "use client";
 
-import { useEffect } from "react";
-import { gsap } from "gsap";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import type { gsap } from "gsap";
 
-export function Motion() {
+// The hero and the pass use their own physics. Only the later sections need
+// GSAP. Undefined means pending, null means controls should use instant actions.
+type Engine = typeof gsap | undefined | null;
+const MotionContext = createContext<Engine>(undefined);
+export const useDeskMotion = () => useContext(MotionContext);
+
+export function Motion({ children }: { children: ReactNode }) {
+  const [engine, setEngine] = useState<Engine>();
   useEffect(() => {
+    let active = true;
+    let requested = false;
+    function prepare() {
+      if (requested) return;
+      requested = true;
+      import("gsap").then(
+        ({ gsap }) => {
+          if (active) setEngine(() => gsap);
+        },
+        () => {
+          if (active) setEngine(null);
+        },
+      );
+    }
     // CSS backgrounds have no native lazy loading. Start them about a screen
     // ahead, independently of the entrance effects and reduced-motion setting.
     const ahead = Math.min(900, Math.round(innerHeight * 0.75));
@@ -12,18 +39,31 @@ export function Motion() {
       (entries) => {
         for (const { target, isIntersecting } of entries) {
           if (!isIntersecting) continue;
+          prepare();
           target.setAttribute("data-artwork", "");
           artwork.unobserve(target);
         }
       },
       { rootMargin: `${ahead}px 0px` },
     );
-    document.querySelectorAll("#work, #skills, #contact").forEach((section) => {
-      artwork.observe(section);
-    });
+    document
+      .querySelectorAll("#work, #skills, #blog, #contact")
+      .forEach((section) => {
+        artwork.observe(section);
+      });
 
-    const media = gsap.matchMedia();
-    media.add("(max-width: 840px) and (pointer: coarse)", () => {
+    return () => {
+      active = false;
+      artwork.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const mobile = matchMedia("(max-width: 840px) and (pointer: coarse)");
+    let stop: (() => void) | undefined;
+    function sync() {
+      stop?.();
+      if (!mobile.matches) return;
       // Some mobile browsers resize even 100svh as their toolbars slide.
       // Keep the initial CSS height until rotation or a window width change.
       const main = document.getElementById("main")!;
@@ -39,12 +79,24 @@ export function Motion() {
         main.style.setProperty("--mobile-height", `${height}px`);
       });
       observer.observe(probe);
-      return () => {
+      stop = () => {
         observer.disconnect();
         probe.remove();
         main.style.removeProperty("--mobile-height");
       };
-    });
+    }
+    sync();
+    mobile.addEventListener("change", sync);
+    return () => {
+      mobile.removeEventListener("change", sync);
+      stop?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!engine) return;
+    const gsap = engine;
+    const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
       // Keep text in place during native scrolling. The objects only need
       // one entrance, even when the mobile browser toolbar changes height.
@@ -93,11 +145,8 @@ export function Motion() {
       });
       return () => observer.disconnect();
     });
-    return () => {
-      artwork.disconnect();
-      media.revert();
-    };
-  }, []);
+    return () => media.revert();
+  }, [engine]);
 
-  return null;
+  return <MotionContext value={engine}>{children}</MotionContext>;
 }

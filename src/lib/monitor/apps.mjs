@@ -128,7 +128,12 @@ function trace(c, wire, x, y, w, h, color) {
   c.restore();
 }
 export function consoleApps(wire, ops) {
-  const { input, cards, report } = ops;
+  const { cards, announce } = ops;
+  let textValue = "";
+  function setText(value) {
+    textValue = value;
+    ops.setText(value);
+  }
   const ss = {
     mode: "home",
     page: 0,
@@ -151,9 +156,6 @@ export function consoleApps(wire, ops) {
     "whoami    skills    work",
     "build     help      exit",
   ];
-  function announce(s) {
-    report.textContent = s;
-  }
   function notify(s) {
     ss.notice = s;
     ss.ttl = 1.15;
@@ -161,8 +163,7 @@ export function consoleApps(wire, ops) {
     ops.draw();
   }
   function open(mode) {
-    if (mode !== "terminal" && document.activeElement === input)
-      ops.focusCanvas();
+    if (ss.mode === "terminal" && mode !== "terminal") ops.leaveInput();
     ss.mode = mode;
     ss.page = 0;
     ss.remaining = 0;
@@ -175,8 +176,7 @@ export function consoleApps(wire, ops) {
     ops.mode(mode);
     ops.draw();
     if (mode === "profile") announce(cards[0].join(", "));
-    else if (mode === "terminal" && !matchMedia("(pointer: coarse)").matches)
-      input.focus({ preventScroll: true });
+    else if (mode === "terminal" && !ops.coarse) ops.focusInput();
     else
       announce(
         mode === "home"
@@ -238,31 +238,34 @@ export function consoleApps(wire, ops) {
     announce(lines.join(", "));
     ops.draw();
   }
-  input.addEventListener("input", () => ops.draw());
-  input.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
-    if (e.key === "Enter") {
-      e.preventDefault();
-      const value = input.value;
-      input.value = "";
+  function edit(value) {
+    textValue = value;
+    ops.draw();
+  }
+  function submit() {
+    const value = textValue;
+    setText("");
+    run(value);
+  }
+  function inputKey(key) {
+    if (key === "Enter") {
+      // The host already cleared its field so a late worker response cannot
+      // wipe out the next command when typing quickly.
+      const value = textValue;
+      textValue = "";
       ops.sound("key");
       run(value);
-    }
-    if (["ArrowUp", "ArrowDown"].includes(e.key)) {
-      e.preventDefault();
+    } else if (key === "Escape") {
+      open("menu");
+    } else if (key === "ArrowUp" || key === "ArrowDown") {
       historyIndex = Math.max(
         0,
-        Math.min(history.length, historyIndex + (e.key === "ArrowUp" ? -1 : 1)),
+        Math.min(history.length, historyIndex + (key === "ArrowUp" ? -1 : 1)),
       );
-      input.value = history[historyIndex] || "";
+      setText(history[historyIndex] || "");
       ops.draw();
     }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      open("menu");
-    }
-  });
+  }
   function activate(key) {
     if (!key) return;
     ops.sound("key");
@@ -271,14 +274,10 @@ export function consoleApps(wire, ops) {
       ss.page = (ss.page + (key === "next" ? 1 : 2)) % 3;
       announce(cards[ss.page].join(", "));
     }
-    if (key === "type") input.focus({ preventScroll: true });
-    if (key === "enter") {
-      const value = input.value;
-      input.value = "";
-      run(value);
-    }
+    if (key === "type") ops.focusInput();
+    if (key === "enter") submit();
     if (key.startsWith("cmd-")) {
-      input.value = "";
+      setText("");
       run(key.slice(4));
     }
     if (key === "kick") ops.pluck();
@@ -431,10 +430,10 @@ export function consoleApps(wire, ops) {
           );
         add("type", 70, 407, 708, 116);
         frame(c, 78, 416, 691, 98, mint + "90", "#021b17");
-        text(c, "> " + input.value, 99, 481, 45, mint);
+        text(c, "> " + textValue, 99, 481, 45, mint);
         if (t % 1 < 0.6) {
           c.fillStyle = amber;
-          c.fillRect(100 + 27.1 * (input.value.length + 2), 445, 22, 43);
+          c.fillRect(100 + 27.1 * (textValue.length + 2), 445, 22, 43);
         }
         button("enter", "↵", 784, 416, 153, 98, amber, 52);
         ["help", "skills", "work", "build"].forEach((v, i) =>
@@ -542,6 +541,8 @@ export function consoleApps(wire, ops) {
   }
   return {
     ss,
+    edit,
+    inputKey,
     open,
     tick,
     hit,

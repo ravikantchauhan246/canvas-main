@@ -59,7 +59,6 @@ export default async function Page() {
   const [first, last] = DATA.name.split(" ");
   return (
     <main id="main">
-      <Motion />
       <section id="hero">
         <div className="wrap hero-inner">
           <div className="hero-copy">
@@ -117,10 +116,16 @@ export default async function Page() {
       </section>
 
       <Profile name={DATA.name} location={DATA.location} />
-      <Experience jobs={experience} logoBase={logoBase} uni={DATA.education[0]}>
-        <ResumeLink label="Download résumé" />
-      </Experience>
-      <Skills skills={skills} />
+      <Motion>
+        <Experience
+          jobs={experience}
+          logoBase={logoBase}
+          uni={DATA.education[0]}
+        >
+          <ResumeLink label="Download résumé" />
+        </Experience>
+        <Skills skills={skills} />
+      </Motion>
       <Writing />
       <section className="chapter" id="contact">
         <div className="wrap body-grid">

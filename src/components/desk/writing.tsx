@@ -228,10 +228,12 @@ export function Writing() {
           <Link
             href={href}
             prefetch={false}
-            aria-label={latest ? "Read " + latest.title : "Open blog"}
             className="disk"
             onNavigate={preview}
           >
+            <span className="visually-hidden">
+              {latest ? "Read " + latest.title : "Open blog"}
+            </span>
             <Disk label={latest ?? null} />
           </Link>
           <Link

@@ -1,6 +1,9 @@
 import * as T from "three";
 export function texture(w, h, draw) {
-  const c = document.createElement("canvas");
+  const c =
+    typeof document === "undefined"
+      ? new OffscreenCanvas(w, h)
+      : document.createElement("canvas");
   c.width = w;
   c.height = h;
   draw?.(c.getContext("2d"), w, h);

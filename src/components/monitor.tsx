@@ -18,7 +18,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import type { mountMonitor } from "@/lib/monitor/scene.mjs";
+import { mountMonitor } from "@/lib/monitor/host.mjs";
 
 type MonitorScene = ReturnType<typeof mountMonitor>;
 type Status = {
@@ -59,9 +59,12 @@ export function Monitor({ cards }: { cards: string[][] }) {
     const host = stage.current!;
     const controller = new AbortController();
     const { signal } = controller;
-    const canvas = document.createElement("canvas");
     let nearby = false;
-    let loading = false;
+    let threaded =
+      typeof Worker !== "undefined" &&
+      typeof HTMLCanvasElement.prototype.transferControlToOffscreen ===
+        "function";
+    const local = document.createElement("canvas");
 
     function release() {
       scene.current?.dispose();
@@ -73,41 +76,32 @@ export function Monitor({ cards }: { cards: string[][] }) {
       release();
       setStatus(null);
     }
-    function needed() {
-      return !signal.aborted && nearby && !document.hidden && !scene.current;
-    }
-    async function load() {
-      if (loading || !needed()) return;
-      loading = true;
-      try {
-        const gl = canvas.getContext("webgl2", {
-          alpha: true,
-          antialias: true,
-        });
-        if (!gl || gl.isContextLost()) return;
-        const [mod] = await Promise.all([
-          import("@/lib/monitor/scene.mjs"),
-          document.fonts
-            .load('600 48px "JetBrains Mono Variable"')
-            .catch(() => []),
-        ]);
-        // The visitor may have already scrolled away while Three.js loaded.
-        if (!needed() || gl.isContextLost()) return;
-        scene.current = mod.mountMonitor(canvas, host, {
-          cards,
-          onChange: setStatus,
-          toggleTheme: () => switchLighting(),
-          help: () => showGuide(),
-        });
-      } catch {
-        if (!signal.aborted) fallback();
-      } finally {
-        loading = false;
+    function load() {
+      if (signal.aborted) return;
+      if (!nearby || document.hidden) {
+        if (!scene.current?.ready) release();
+        return;
       }
+      if (scene.current) return;
+      // A transferred canvas cannot be reclaimed. If worker WebGL, fonts or
+      // scripts are unsupported, retry once with a fresh local context.
+      const canvas = threaded ? document.createElement("canvas") : local;
+      scene.current = mountMonitor(canvas, host, {
+        cards,
+        threaded,
+        onChange: setStatus,
+        toggleTheme: () => switchLighting(),
+        help: () => showGuide(),
+        failed() {
+          fallback();
+          if (threaded) {
+            threaded = false;
+            load();
+          }
+        },
+      });
     }
-
-    // Reuse the restored context instead of allocating another one on each loss.
-    canvas.addEventListener(
+    local.addEventListener(
       "webglcontextlost",
       (event) => {
         event.preventDefault();
@@ -115,12 +109,12 @@ export function Monitor({ cards }: { cards: string[][] }) {
       },
       { signal },
     );
-    canvas.addEventListener("webglcontextrestored", load, { signal });
+    local.addEventListener("webglcontextrestored", load, { signal });
     document.addEventListener("visibilitychange", load, { signal });
     const observer = new IntersectionObserver(
       ([entry]) => {
         nearby = entry.isIntersecting;
-        if (nearby) void load();
+        load();
       },
       { rootMargin: "150px" },
     );

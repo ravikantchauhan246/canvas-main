@@ -1,6 +1,6 @@
 "use client";
 import { Brand } from "@/components/brand";
-import { gsap } from "gsap";
+import { useDeskMotion } from "../motion";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -135,6 +135,7 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
   // makes the indicator spin backwards.
   const [position, setPosition] = useState(initial);
   const selected = dialIndex(position, count);
+  const gsap = useDeskMotion();
   const grid = useRef<HTMLDivElement>(null);
   const skill = skills[selected];
   const bank = Math.floor(selected / bankSize);
@@ -144,7 +145,11 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
   useEffect(() => {
     if (previousBank.current === bank) return;
     previousBank.current = bank;
-    if (!grid.current || matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (
+      !gsap ||
+      !grid.current ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
       return;
     const wave = gsap.fromTo(
       grid.current.querySelectorAll(".key[aria-pressed] .cap"),
@@ -161,7 +166,7 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
     return () => {
       wave.revert();
     };
-  }, [bank]);
+  }, [bank, gsap]);
   const pendingFocus = useRef(false);
   useEffect(() => {
     if (!pendingFocus.current) return;
@@ -176,7 +181,7 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
   function press(i: number, slot: number) {
     turn(i < count ? stepsTo(position, i, count) : i === count ? -1 : 1);
     const cap = grid.current?.querySelectorAll(".cap")[slot];
-    if (cap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (cap && gsap && !matchMedia("(prefers-reduced-motion: reduce)").matches)
       gsap.fromTo(
         cap,
         { yPercent: 6 },
@@ -297,7 +302,9 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
                       type="button"
                       disabled={!item}
                       aria-hidden={!item}
-                      aria-label={item?.name}
+                      aria-label={
+                        item && item.name !== label ? item.name : undefined
+                      }
                       onClick={() => press(index, i)}
                       aria-pressed={item ? selected === index : undefined}
                       className={
@@ -310,7 +317,9 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
                       <div className="cap">
                         {item && (
                           <div className="cap-top">
-                            <CapIcon name={item.icon} label={label} />
+                            <div aria-hidden="true" className="cap-icon">
+                              <CapIcon name={item.icon} label={label} />
+                            </div>
                             <span>{label}</span>
                           </div>
                         )}

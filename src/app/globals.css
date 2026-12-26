@@ -370,10 +370,22 @@ strong {
   aspect-ratio: 1;
 }
 .rc-poster {
-  background: center/contain no-repeat url(/rc-01.webp);
+  background: center/contain no-repeat url(../../public/rc-01.webp);
 }
 .dark .rc-poster {
-  background-image: url(/rc-01-dark.webp);
+  background-image: url(../../public/rc-01-dark.webp);
+}
+/* Match the 760px mobile WebGL buffer. Keep the full poster when a
+   high-density display can resolve more detail, including without WebGL. */
+@media (max-width: 404px) and (max-resolution: 2dppx),
+  (max-width: 460px) and (max-resolution: 1.75dppx),
+  (max-width: 840px) and (max-resolution: 1.4dppx) {
+  .rc-poster {
+    background-image: url(../../public/rc-01-mobile.webp);
+  }
+  .dark .rc-poster {
+    background-image: url(../../public/rc-01-mobile-dark.webp);
+  }
 }
 .rc-large {
   position: relative;

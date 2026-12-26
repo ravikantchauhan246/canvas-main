@@ -475,6 +475,8 @@ html:has(#hero) {
 
 /* History */
 #work {
+  /* Keep the receipt controls above the long SVG hit area of the next cable. */
+  z-index: 1;
   background: radial-gradient(
     ellipse 45% 58% at 73% 45%,
     #e0cec377,
@@ -529,7 +531,7 @@ html:has(#hero) {
   top: -10cqw;
   width: 108%;
   height: 48cqw;
-  background: url(/printer/housing.webp) center/contain no-repeat;
+  background: url(../../public/printer/housing.webp) center/contain no-repeat;
 }
 .machine > * {
   z-index: 1;
@@ -608,7 +610,7 @@ html:has(#hero) {
   left: 78.9%;
   width: 16cqw;
   height: 14cqw;
-  background: url(/printer/button.webp) center/contain no-repeat;
+  background: url(../../public/printer/button.webp) center/contain no-repeat;
   border-radius: 3.2cqw;
   display: grid;
   place-items: center;
@@ -629,7 +631,8 @@ html:has(#hero) {
 .feed {
   position: absolute;
   /* Repeat a ten-tooth edge at the same pitch as the 82 exposed teeth. */
-  --fibres: url(/printer/edge.svg) repeat-x left bottom / 12.195% 0.81cqw;
+  --fibres: url(../../public/printer/edge.svg) repeat-x left bottom / 12.195%
+    0.81cqw;
   top: 21.98cqw;
   left: 9.6%;
   width: 80.8%;
@@ -992,7 +995,7 @@ html:has(#hero) {
   top: -9cqw;
   width: 108%;
   aspect-ratio: 1;
-  background: url(/keypad/case.webp) center/contain no-repeat;
+  background: url(../../public/keypad/case.webp) center/contain no-repeat;
   pointer-events: none;
 }
 .brandline {
@@ -1121,16 +1124,16 @@ html:has(#hero) {
   position: relative;
   --keytext: #24211c;
   --base: #f3ecde;
-  --cap: url(/keypad/ivory.webp);
+  --cap: url(../../public/keypad/ivory.webp);
   border-radius: 3cqw;
 }
 .tangerine {
   --keytext: #381504;
-  --cap: url(/keypad/orange.webp);
+  --cap: url(../../public/keypad/orange.webp);
 }
 .graphite {
   --keytext: #fffdf3;
-  --cap: url(/keypad/graphite.webp);
+  --cap: url(../../public/keypad/graphite.webp);
 }
 .cap {
   position: absolute;
@@ -1159,6 +1162,9 @@ html:has(#hero) {
   font-weight: 625;
 }
 
+.cap-icon {
+  display: contents;
+}
 .cap-top svg,
 .cap-top b {
   width: 6.7cqw;

@@ -78,14 +78,20 @@ export function Profile({
               </div>
               <button
                 className="pass"
-                aria-label="Flip developer pass"
                 title="Drag to stretch the strap or tap to flip"
                 aria-pressed={back}
                 onClick={(e) => {
                   if (!dragged.current || e.detail === 0) flip((v) => !v);
                 }}
               >
-                <div className={"laminate" + (back ? " flipped" : "")}>
+                <span className="visually-hidden">
+                  Flip developer pass for {name}
+                  {back ? ", portfolio link ravikantchauhan.tech" : ""}
+                </span>
+                <div
+                  aria-hidden="true"
+                  className={"laminate" + (back ? " flipped" : "")}
+                >
                   <div className="face pass-front">
                     <div className="pass-head">
                       <Brand />

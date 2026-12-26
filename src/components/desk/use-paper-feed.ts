@@ -1,5 +1,6 @@
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
-import { gsap } from "gsap";
+import type { gsap } from "gsap";
+import { useDeskMotion } from "../motion";
 import { paperPull, paperPose } from "@/lib/receipt";
 
 type PrintAction = "pull" | "feed" | "reprint";
@@ -9,6 +10,7 @@ export function usePaperFeed(
   next: () => void,
   replay: () => void,
 ) {
+  const engine = useDeskMotion();
   const printer = useRef<HTMLDivElement>(null);
   const tear = useRef<HTMLButtonElement>(null);
   const feed = useRef<HTMLButtonElement>(null);
@@ -67,16 +69,17 @@ export function usePaperFeed(
       release();
       Object.assign(bend, rest);
       root.dataset.phase = "ready";
-      gsap.set(sheet, {
+      if (!engine) sheet.style.removeProperty("transform");
+      engine?.set(sheet, {
         clearProps: "transform,opacity,--pose,--curl,--crease,--side,--ridge",
       });
     }
 
     function print() {
       reset();
-      if (reduced.matches) return;
+      if (!engine || reduced.matches) return;
       root.dataset.phase = "printing";
-      motion = gsap.fromTo(
+      motion = engine.fromTo(
         sheet,
         { yPercent: -102 },
         {
@@ -90,7 +93,7 @@ export function usePaperFeed(
 
     function detach(action: PrintAction) {
       if (root.dataset.phase === "cutting") return;
-      if (reduced.matches) return afterCut(action);
+      if (!engine || reduced.matches) return afterCut(action);
       // Finish feeding the visible sheet before cutting it. Repeated presses
       // during the feed replace the pending request instead of stacking cuts.
       if (root.dataset.phase === "printing" && motion) {
@@ -104,7 +107,7 @@ export function usePaperFeed(
       observer?.disconnect();
       motion?.kill();
       root.dataset.phase = "cutting";
-      const tearOut = gsap.timeline({
+      const tearOut = engine.timeline({
         onUpdate: draw,
         onComplete: () => afterCut(action),
       });
@@ -168,7 +171,7 @@ export function usePaperFeed(
         Object.assign(bend, pull);
       }
       root.dataset.phase = bend.tension === 1 ? "release" : "pulling";
-      if (!reduced.matches) draw();
+      if (engine && !reduced.matches) draw();
     }
 
     function up(event: PointerEvent) {
@@ -177,8 +180,8 @@ export function usePaperFeed(
         return detach("pull");
       release();
       root.dataset.phase = "ready";
-      if (reduced.matches || bend.progress > 0) return reset();
-      motion = gsap.to(bend, {
+      if (!engine || reduced.matches || bend.progress > 0) return reset();
+      motion = engine.to(bend, {
         ...rest,
         duration: 0.72,
         ease: "elastic.out(1,0.38)",
@@ -187,14 +190,21 @@ export function usePaperFeed(
       });
     }
 
-    if (copy === 1 && !reduced.matches && "IntersectionObserver" in window) {
+    if (copy === 1 && !reduced.matches && engine === undefined) {
+      sheet.style.transform = "translateY(-102%)";
+    } else if (
+      engine &&
+      copy === 1 &&
+      !reduced.matches &&
+      "IntersectionObserver" in window
+    ) {
       observer = new IntersectionObserver(
         ([entry]) => {
           if (entry.intersectionRatio >= 0.18) print();
         },
         { threshold: 0.18 },
       );
-      gsap.set(sheet, { yPercent: -102 });
+      engine.set(sheet, { yPercent: -102 });
       observer.observe(root);
     } else {
       print();
@@ -217,6 +227,6 @@ export function usePaperFeed(
       controller.abort();
       reset();
     };
-  }, [copy]);
+  }, [copy, engine]);
   return { printer, tear, feed, reprint };
 }

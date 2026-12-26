@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { Group, MeshStandardMaterial, Vector3 } from "three";
 import { batch, cable, hardware } from "../src/lib/monitor/geometry.mjs";
 import { flex, cablePath } from "../src/lib/monitor/flex.mjs";
+import { nearWire } from "../src/lib/monitor/host.mjs";
+import { consoleApps } from "../src/lib/monitor/apps.mjs";
 
 function setup() {
   const mesh = cable(new Group(), new MeshStandardMaterial(), cablePath, 0.087);
@@ -107,4 +109,56 @@ test("batched parts retain separate transforms and exclude movable hardware", ()
     assert.equal(part.geometry.boundingBox.min.x, -0.5);
     assert.equal(part.geometry.boundingBox.max.x, 0.5);
   }
+});
+
+test("touch scrolling is intercepted only around the projected cable", () => {
+  const points = new Float32Array([0, 0, 0, 0, 0.75, 0.5, 1, 1, 1, 1]);
+  const rect = { left: 10, top: 50, width: 360, height: 320 };
+  assert.equal(nearWire(undefined, rect, 280, 210), false);
+  assert.equal(nearWire(points, rect, 280, 228), true);
+  assert.equal(nearWire(points, rect, 280, 230), false);
+  assert.equal(nearWire(points, rect, 120, 210), false);
+  // The same points follow the canvas when moved or resized.
+  assert.equal(nearWire(points, { ...rect, width: 800 }, 610, 210), true);
+});
+
+test("terminal input, command history and focus work without a DOM in the scene", () => {
+  const announcements = [],
+    edits = [];
+  let focused = false;
+  const apps = consoleApps(
+    {},
+    {
+      cards: [["Ravikant"], ["Company", "Developer"], ["Stack", "Apex"]],
+      announce: (message) => announcements.push(message),
+      setText: (text) => edits.push(text),
+      focusInput: () => {
+        focused = true;
+      },
+      leaveInput: () => {
+        focused = false;
+      },
+      draw() {},
+      mode() {},
+      sound() {},
+    isPaused: () => false,
+    },
+  );
+  apps.open("terminal");
+  assert.equal(focused, true);
+  for (const text of ["skills", "work"]) {
+    apps.edit(text);
+    apps.inputKey("Enter");
+  }
+  assert.deepEqual(announcements, ["> skills, Apex", "> work, Developer"]);
+  assert.deepEqual(edits, []);
+  apps.inputKey("ArrowUp");
+  apps.inputKey("ArrowUp");
+  assert.deepEqual(edits, ["work", "skills"]);
+  apps.activate("enter");
+  assert.equal(edits.at(-1), "");
+  assert.equal(announcements.at(-1), "> skills, Apex");
+  apps.inputKey("Escape");
+  assert.equal(focused, false);
+  assert.equal(apps.ss.mode, "menu");
 });

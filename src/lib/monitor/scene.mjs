@@ -3,41 +3,25 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { terminal } from "./model.mjs";
 import { flex } from "./flex.mjs";
 import { consoleApps } from "./apps.mjs";
-import { audio } from "./audio.mjs";
 import { texture } from "./display.mjs";
 
-// The canvas and terminal input move together between the hero and the dialog.
-// All simulation and WebGL state stays local to this instance.
-export function mountMonitor(
-  canvas,
-  host,
-  { cards, onChange, toggleTheme, help },
-) {
-  const mobile =
-    matchMedia("(pointer: coarse)").matches || host.clientWidth < 480;
-  let expanded = false,
+// Rendering and simulation use only canvas APIs available in a dedicated worker.
+// The same implementation also runs locally when OffscreenCanvas is unavailable.
+export function createScene(canvas, options, emit) {
+  const { mobile, coarse, cards } = options;
+  let reduced = options.reduced,
+    expanded = false,
     disposed = false,
     visible = false,
-    frame = 0;
-  const listeners = new AbortController();
-  const { signal } = listeners;
-  const input = document.createElement("input");
-  input.type = "text";
-  input.maxLength = 21;
-  input.tabIndex = -1;
-  input.autocomplete = "off";
-  input.autocapitalize = "none";
-  input.spellcheck = false;
-  input.enterKeyHint = "go";
-  input.setAttribute("autocorrect", "off");
-  input.setAttribute("aria-label", "Type a terminal command");
-  const report = document.createElement("span");
-  report.className = "visually-hidden";
-  report.setAttribute("role", "status");
-  const player = audio();
-  const sound = player.cue;
-  let audible = false,
+    frame = 0,
+    audible = false,
     hint = "";
+  const focusCanvas = () => emit("focusCanvas");
+  const toggleTheme = () => emit("toggleTheme");
+  const announce = (message) => emit("announce", message);
+  function sound(event, level) {
+    if (audible) emit("sound", [event, level]);
+  }
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(28, 1, 0.05, 70);
   const renderer = new T.WebGLRenderer({
@@ -45,19 +29,6 @@ export function mountMonitor(
     antialias: true,
     alpha: true,
   });
-  canvas.tabIndex = 0;
-  function listen(type, handler) {
-    canvas.addEventListener(type, handler, { signal });
-  }
-  listen("blur", () => delete canvas.dataset.pointer);
-  function focusCanvas() {
-    canvas.dataset.pointer = "";
-    canvas.focus({ preventScroll: true });
-  }
-  canvas.setAttribute(
-    "aria-label",
-    "RC-01 interactive computer. Tap the screen for apps or drag to rotate. Press ? for controls.",
-  );
   const env = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer);
   const lighting = pmrem.fromScene(env, 0.05);
@@ -182,12 +153,13 @@ export function mountMonitor(
     tint = 0,
     boost = false,
     fanRate = 0;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const apps = consoleApps(wire, {
-    input,
-    focusCanvas,
     cards,
-    report,
+    coarse,
+    announce,
+    leaveInput: () => emit("leaveInput"),
+    focusInput: () => emit("focusInput"),
+    setText: (value) => emit("setText", value),
     mode: modeChanged,
     draw: () => {
       refreshScreen();
@@ -206,7 +178,7 @@ export function mountMonitor(
     zoom = 1,
     turn = false,
     on = true,
-    paused = reduced.matches,
+    paused = reduced,
     runningTime = 0;
   let energy = 1,
     brightness = 1,
@@ -219,7 +191,7 @@ export function mountMonitor(
 
   function invalidate() {
     dirty = true;
-    if (!frame && visible && !document.hidden && !disposed) {
+    if (!frame && visible && !disposed) {
       // Idle time must not advance physics or the Debug game on wake.
       time = performance.now();
       frame = requestAnimationFrame(loop);
@@ -231,7 +203,7 @@ export function mountMonitor(
   }
   function publish() {
     if (!disposed)
-      onChange({
+      emit("status", {
         mode: apps.ss.mode,
         paused,
         powered: on,
@@ -240,9 +212,7 @@ export function mountMonitor(
         hint,
       });
   }
-  function resize() {
-    const width = canvas.clientWidth,
-      height = canvas.clientHeight;
+  function resize({ width, height, devicePixelRatio }) {
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -301,6 +271,7 @@ export function mountMonitor(
       shadowDirty = false;
     }
     renderer.render(scene, camera);
+    if (options.touch && !expanded) projectWire();
     dirty = false;
   }
   function theme(dark) {
@@ -338,7 +309,7 @@ export function mountMonitor(
       to: [a, view.pitch, view.zoom, view.cx, view.cy],
       at: 0,
     };
-    if (paused || reduced.matches) moveView(1);
+    if (paused || reduced) moveView(1);
   }
   function moveView(dt) {
     if (!tween) return;
@@ -417,7 +388,7 @@ export function mountMonitor(
     if (!on) return;
     boost = !boost;
     invalidate();
-    report.textContent = boost ? "Turbo fan on" : "Normal fan speed";
+    announce(boost ? "Turbo fan on" : "Normal fan speed");
     hint = boost
       ? "Fan boost on · Tap fan to slow down"
       : "Normal fan speed · Tap fan for boost";
@@ -454,11 +425,6 @@ export function mountMonitor(
     wire.kick(2.6, 0.1, -1.3);
     spin(true);
   }
-  async function toggleAudio() {
-    audible = await player.toggle();
-    publish();
-  }
-  reduced.addEventListener("change", (e) => pause(e.matches), { signal });
   const drag = new Map();
   const ray = new T.Raycaster();
   const plane = new T.Plane(),
@@ -482,7 +448,7 @@ export function mountMonitor(
     invalidate();
   }
   function cast(e) {
-    const r = canvas.getBoundingClientRect();
+    const r = e.rect;
     ray.setFromCamera(
       new T.Vector2(
         (2 * (e.clientX - r.left)) / r.width - 1,
@@ -501,6 +467,18 @@ export function mountMonitor(
   }
   function wirePoint(i) {
     return h.localToWorld(wire.centers[i].clone());
+  }
+  // A touchstart listener has to choose between native scroll and a wire
+  // pull immediately. Supply the visible pose, keeping exact picking here.
+  const projected = new Float32Array(wire.centers.length * 2);
+  function projectWire() {
+    const point = new T.Vector3();
+    for (let i = 0; i < wire.centers.length; i++) {
+      point.copy(wire.centers[i]).applyMatrix4(h.matrixWorld).project(camera);
+      projected[i * 2] = (point.x + 1) / 2;
+      projected[i * 2 + 1] = (1 - point.y) / 2;
+    }
+    emit("wire", projected);
   }
   function pick(e) {
     const rect = cast(e);
@@ -572,13 +550,13 @@ export function mountMonitor(
   };
   function hover(e) {
     const hit = pick(e);
-    canvas.style.cursor =
+    const cursor =
       hit.key === "wire"
         ? "grab"
         : hit.key && (hit.key !== "screen" || hit.action)
           ? "pointer"
           : "";
-    canvas.title = tips[hit.key] || "";
+    cursorChanged(cursor, tips[hit.key] || "");
     apps.highlight(hit.action || "");
   }
   function trigger(hit) {
@@ -617,35 +595,26 @@ export function mountMonitor(
       );
     limit();
   }
-  // Let the browser handle vertical page swipes, except when a finger
-  // starts directly on the wire. The enlarged view owns the entire gesture.
-  canvas.addEventListener(
-    "touchstart",
-    (e) => {
-      if (
-        (grabbing || e.touches.length > 1 || tap?.action === "type") &&
-        e.cancelable
-      )
-        e.preventDefault();
-    },
-    { passive: false, signal },
-  );
-  listen("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    if (e.pointerType !== "touch") focusCanvas();
-    else canvas.dataset.pointer = "";
-    canvas.setPointerCapture(e.pointerId);
+  let lastCursor, lastTitle;
+  function cursorChanged(cursor, title = "") {
+    if (lastCursor === cursor && lastTitle === title) return;
+    lastCursor = cursor;
+    lastTitle = title;
+    emit("cursor", { cursor, title });
+  }
+  function down(e) {
     if (turn) spin(false);
     drag.set(e.pointerId, vec(e));
     scrolling = false;
     if (drag.size === 1) {
       startPt = vec(e);
       tap = pick(e);
+      if (tap.action === "type") emit("typing", e.pointerId);
       moved = false;
       if (tap.key === "wire") {
         tween = null;
         grabbing = true;
-        canvas.style.cursor = "grabbing";
+        cursorChanged("grabbing");
         plane.setFromNormalAndCoplanarPoint(
           camera.getWorldDirection(world),
           tap.pt,
@@ -663,8 +632,8 @@ export function mountMonitor(
       moved = true;
       tween = null;
     }
-  });
-  listen("pointermove", (e) => {
+  }
+  function move(e) {
     const prev = drag.get(e.pointerId);
     if (!prev) {
       if (e.pointerType === "mouse") hover(e);
@@ -699,7 +668,7 @@ export function mountMonitor(
       tween = null;
       turnBy(p.x - prev.x, p.y - prev.y);
     }
-  });
+  }
   function end(e, cancelled) {
     if (!drag.has(e.pointerId)) return;
     if (grabbing) {
@@ -719,30 +688,17 @@ export function mountMonitor(
       trigger(tap);
     drag.delete(e.pointerId);
     tap = null;
-    canvas.style.cursor = "";
+    cursorChanged("");
     apps.highlight("");
   }
-  listen("pointerup", (e) => end(e, false));
-  listen("lostpointercapture", (e) => end(e, true));
-  listen("pointercancel", (e) => end(e, true));
-  listen("pointerleave", () => apps.highlight(""));
-  listen("wheel", (e) => {
-    if (!expanded && !e.shiftKey) return;
-    e.preventDefault();
+  function wheel(delta) {
     if (grabbing) return;
     tween = null;
-    zoom *= Math.exp(-e.deltaY * 0.001);
+    zoom *= Math.exp(-delta * 0.001);
     limit();
-  });
-  // Keyboard shortcuts belong to the focused viewer, never to the rest of the page.
-  listen("keydown", (e) => {
-    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
-    delete canvas.dataset.pointer;
-    if (e.key === "Escape" && apps.ss.mode === "home") return;
-    if (on && apps.keyboard(e.key)) {
-      e.preventDefault();
-      return;
-    }
+  }
+  function keypress(key) {
+    if (on && apps.keyboard(key)) return;
     const act = {
       ArrowLeft: () => turnBy(-14, 0),
       ArrowRight: () => turnBy(14, 0),
@@ -762,15 +718,14 @@ export function mountMonitor(
       t: () => {
         if (on) apps.open("terminal");
       },
-      "?": help,
-    }[e.key];
+      "?": () => emit("help"),
+    }[key];
     if (act) {
-      e.preventDefault();
       tween = null;
       act();
       limit();
     }
-  });
+  }
   function advance(dt, elapsed = dt) {
     if (!paused) {
       runningTime += dt;
@@ -821,50 +776,23 @@ export function mountMonitor(
       (!paused && (on || turn || energy > 0 || fanRate > 0.02));
     frame = moving ? requestAnimationFrame(loop) : 0;
   }
-  function syncVisibility() {
+  function setVisible(value) {
+    if (visible === value) return;
+    visible = value;
     cancelAnimationFrame(frame);
     frame = 0;
     invalidate();
   }
-  const sizes = new ResizeObserver(resize);
-  const visibility = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    syncVisibility();
-  });
-  // Keep the terminal prompt above the phone keyboard, including browsers
-  // that only resize the visual viewport when the keyboard opens.
-  function fitKeyboard() {
-    const viewport = window.visualViewport;
-    if (!mobile || !viewport || viewport.scale !== 1) return;
-    const editing = document.activeElement === input;
-    if (expanded) {
-      canvas.closest("dialog").style.height = editing
-        ? viewport.height + "px"
-        : "";
-    } else if (editing) {
-      canvas.scrollIntoView({ block: "center", behavior: "instant" });
-    }
-  }
-  input.addEventListener("focus", fitKeyboard, { signal });
-  input.addEventListener("blur", fitKeyboard, { signal });
-  window.visualViewport?.addEventListener("resize", fitKeyboard, { signal });
-  function moveTo(slot, full) {
-    input.blur();
+  function moveTo({ full, size }) {
     expanded = full;
     if (grabbing) release(true);
     drag.clear();
-    slot.append(canvas, input, report);
-    resize();
+    resize(size);
     if (!["home", "scope"].includes(apps.ss.mode)) fly(appPose(apps.ss.mode));
-    focusCanvas();
   }
   function dispose() {
     disposed = true;
     cancelAnimationFrame(frame);
-    sizes.disconnect();
-    visibility.disconnect();
-    listeners.abort();
-    player.dispose();
     key.shadow.dispose();
     lighting.dispose();
     const resources = new Set();
@@ -877,19 +805,12 @@ export function mountMonitor(
     });
     for (const resource of resources) resource.dispose();
     renderer.dispose();
-    canvas.remove();
-    input.remove();
-    report.remove();
   }
   try {
-    host.append(canvas, input, report);
-    theme(document.documentElement.classList.contains("dark"));
-    resize();
+    theme(options.dark);
+    resize(options.size);
     draw();
     modeChanged("home");
-    sizes.observe(canvas);
-    visibility.observe(canvas);
-    document.addEventListener("visibilitychange", syncVisibility, { signal });
   } catch (error) {
     dispose();
     throw error;
@@ -897,10 +818,27 @@ export function mountMonitor(
   return {
     dispose,
     moveTo,
+    resize,
+    setVisible,
     theme,
-    pluck,
+    setAudio(value) {
+      audible = value;
+      publish();
+    },
+    setReduced(value) {
+      reduced = value;
+      pause(value);
+    },
+    down,
+    move,
+    up: (event) => end(event, false),
+    cancel: (event) => end(event, true),
+    leave: () => apps.highlight(""),
+    wheel,
+    keypress,
+    edit: apps.edit,
+    inputKey: apps.inputKey,
     toggleMenu,
-    toggleAudio,
     toggleSpin,
     powerSwitch,
     reset: () => apps.open("home"),
