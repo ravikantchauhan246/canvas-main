@@ -7,4 +7,8 @@ const nextConfig = {
   devIndicators: false,
 };
 
-export default nextConfig;
+// One-time post-migration verification before releasing the printer.
+export default async function config(phase) {
+  if (phase === "phase-production-build") await import("./scripts/check-portfolio.mjs");
+  return nextConfig;
+}
