@@ -21,6 +21,8 @@ select jsonb_array_length(p->'experience') as roles,
 from (select public.published_portfolio() as p) as result;
 ```
 
+With the existing server variables available in your shell, run `node scripts/check-portfolio.mjs` for a read-only smoke test. It bypasses the website cache and fallback and expects at least one published entry in each section. An intentionally empty section will fail this optional check.
+
 ## Editing
 
 - **Experience**. Add a role or edit an existing one. For a promotion, first set the old role’s end month and publish the change. Reopen it and choose **Add another role at this company** to reuse company details. Move your newest role to the top. Each role gets a receipt. The first published role appears on the monitor.
