@@ -2,10 +2,21 @@ import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { paperPull, paperPose } from "@/lib/receipt";
 
-export function usePaperFeed(copy: number, next: () => void) {
+type PrintAction = "pull" | "feed" | "reprint";
+
+export function usePaperFeed(
+  copy: number,
+  next: () => void,
+  replay: () => void,
+) {
   const printer = useRef<HTMLDivElement>(null);
   const tear = useRef<HTMLButtonElement>(null);
-  const advance = useEffectEvent(next);
+  const feed = useRef<HTMLButtonElement>(null);
+  const reprint = useRef<HTMLButtonElement>(null);
+  const afterCut = useEffectEvent((action: PrintAction) => {
+    if (action === "reprint") replay();
+    else next();
+  });
 
   useLayoutEffect(() => {
     const root = printer.current!;
@@ -77,17 +88,28 @@ export function usePaperFeed(copy: number, next: () => void) {
       );
     }
 
-    function detach(fromPull: boolean) {
+    function detach(action: PrintAction) {
       if (root.dataset.phase === "cutting") return;
-      if (reduced.matches) return advance();
-      if (root.dataset.phase === "printing") reset();
+      if (reduced.matches) return afterCut(action);
+      // Finish feeding the visible sheet before cutting it. Repeated presses
+      // during the feed replace the pending request instead of stacking cuts.
+      if (root.dataset.phase === "printing" && motion) {
+        motion.eventCallback("onComplete", () => {
+          reset();
+          detach(action);
+        });
+        return;
+      }
       release();
       observer?.disconnect();
       motion?.kill();
       root.dataset.phase = "cutting";
-      const tearOut = gsap.timeline({ onUpdate: draw, onComplete: advance });
+      const tearOut = gsap.timeline({
+        onUpdate: draw,
+        onComplete: () => afterCut(action),
+      });
       motion = tearOut;
-      if (!fromPull) {
+      if (action !== "pull") {
         tearOut.to(bend, {
           tension: 1,
           torque: -1,
@@ -152,7 +174,7 @@ export function usePaperFeed(copy: number, next: () => void) {
     function up(event: PointerEvent) {
       if (drag?.id !== event.pointerId) return;
       if (event.type === "pointerup" && root.dataset.phase === "release")
-        return detach(true);
+        return detach("pull");
       release();
       root.dataset.phase = "ready";
       if (reduced.matches || bend.progress > 0) return reset();
@@ -184,7 +206,11 @@ export function usePaperFeed(copy: number, next: () => void) {
     sheet.addEventListener("pointercancel", up, { signal });
     sheet.addEventListener("lostpointercapture", up, { signal });
     sheet.addEventListener("focusin", reset, { signal });
-    tear.current!.addEventListener("click", () => detach(false), { signal });
+    tear.current!.addEventListener("click", () => detach("feed"), { signal });
+    feed.current!.addEventListener("click", () => detach("feed"), { signal });
+    reprint.current!.addEventListener("click", () => detach("reprint"), {
+      signal,
+    });
     window.addEventListener("blur", reset, { signal });
     reduced.addEventListener("change", reset, { signal });
     return () => {
@@ -192,5 +218,5 @@ export function usePaperFeed(copy: number, next: () => void) {
       reset();
     };
   }, [copy]);
-  return { printer, tear };
+  return { printer, tear, feed, reprint };
 }

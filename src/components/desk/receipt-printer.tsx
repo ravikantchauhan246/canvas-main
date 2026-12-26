@@ -31,7 +31,7 @@ export function ReceiptPrinter({
   replay: () => void;
 }) {
   const pluck = useRef<HTMLButtonElement>(null);
-  const { printer, tear } = usePaperFeed(copy, next);
+  const { printer, tear, feed, reprint } = usePaperFeed(copy, next, replay);
   const period = job ? dates(job) : "";
   const dateline = [period, job?.location].filter(Boolean).join(" · ");
   const feedLabel = total > 1 ? "Print next role" : "Replay paper feed";
@@ -56,7 +56,7 @@ export function ReceiptPrinter({
           <button
             type="button"
             className="feed-key"
-            onClick={next}
+            ref={feed}
             title={feedLabel}
             aria-label={feedLabel}
           >
@@ -129,7 +129,7 @@ export function ReceiptPrinter({
           <Scissors />
           Tear off
         </button>
-        <button type="button" className="grip" onClick={replay}>
+        <button type="button" className="grip" ref={reprint}>
           <RotateCcw />
           Replay print
         </button>
