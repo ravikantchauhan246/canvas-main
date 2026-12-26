@@ -27,25 +27,55 @@ export default function Navbar() {
   useEffect(() => {
     if (path.startsWith("/admin")) return;
     const sections = document.querySelectorAll("main > section[id]");
+    const root = document.documentElement;
+    let offsets: { id: string; top: number }[] = [];
+    let pageHeight = 0;
+    let current = "";
+    let solid: boolean | undefined;
+
     function onScroll() {
-      setScrolled(window.scrollY > 16);
-      let current = "hero";
-      sections.forEach((el) => {
-        if (el.getBoundingClientRect().top <= innerHeight * 0.36)
-          current = el.id;
-      });
-      setSection(current);
+      const y = window.scrollY;
+      const height = window.innerHeight;
+      const at = y + height * 0.36;
+      let next = "hero";
+      for (const { id, top } of offsets) {
+        if (top > at) break;
+        next = id;
+      }
+      if (next !== current) {
+        current = next;
+        setSection(current);
+      }
+      const pastTop = y > 16;
+      if (solid !== pastTop) {
+        solid = pastTop;
+        setScrolled(solid);
+      }
       if (progress.current) {
-        const range = document.documentElement.scrollHeight - innerHeight;
-        const amount =
-          range > 0 ? Math.max(0, Math.min(1, scrollY / range)) : 0;
+        const range = pageHeight - height;
+        const amount = range > 0 ? Math.max(0, Math.min(1, y / range)) : 0;
         progress.current.style.transform = "scaleX(" + amount + ")";
       }
     }
-    onScroll();
+
+    // The sections stay in document flow. Measure only when their layout
+    // changes, including font swaps and wrapping dynamic portfolio content.
+    function measure() {
+      const y = window.scrollY;
+      offsets = Array.from(sections, (el) => ({
+        id: el.id,
+        top: el.getBoundingClientRect().top + y,
+      }));
+      pageHeight = root.scrollHeight;
+      onScroll();
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    sections.forEach((section) => observer.observe(section));
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
@@ -90,6 +120,7 @@ export default function Navbar() {
       <div className="wrap header-inner">
         <Link
           className="logo"
+          prefetch={path === "/" ? false : null}
           href="/#hero"
           aria-label="Ravikant Chauhan home"
           onClick={() => setOpen(false)}
@@ -105,6 +136,7 @@ export default function Navbar() {
           {links.map(([label, id]) => (
             <Link
               key={id}
+              prefetch={path === "/" ? false : null}
               href={
                 path === "/" ? "#" + id : id === "blog" ? "/blog" : "/#" + id
               }
@@ -132,6 +164,7 @@ export default function Navbar() {
             <Sun size={21} />
           </button>
           <Link
+            prefetch={path === "/" ? false : null}
             href="/#contact"
             className="pill talk"
             onClick={() => setOpen(false)}

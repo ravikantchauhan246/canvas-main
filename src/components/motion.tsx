@@ -5,6 +5,23 @@ import { gsap } from "gsap";
 
 export function Motion() {
   useEffect(() => {
+    // CSS backgrounds have no native lazy loading. Start them about a screen
+    // ahead, independently of the entrance effects and reduced-motion setting.
+    const ahead = Math.min(900, Math.round(innerHeight * 0.75));
+    const artwork = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.setAttribute("data-artwork", "");
+          artwork.unobserve(target);
+        }
+      },
+      { rootMargin: `${ahead}px 0px` },
+    );
+    document.querySelectorAll("#work, #skills, #contact").forEach((section) => {
+      artwork.observe(section);
+    });
+
     const media = gsap.matchMedia();
     media.add("(max-width: 840px) and (pointer: coarse)", () => {
       // Some mobile browsers resize even 100svh as their toolbars slide.
@@ -76,7 +93,10 @@ export function Motion() {
       });
       return () => observer.disconnect();
     });
-    return () => media.revert();
+    return () => {
+      artwork.disconnect();
+      media.revert();
+    };
   }, []);
 
   return null;

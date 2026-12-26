@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Group, MeshStandardMaterial, Vector3 } from "three";
-import { cable } from "../src/lib/monitor/geometry.mjs";
+import { batch, cable, hardware } from "../src/lib/monitor/geometry.mjs";
 import { flex, cablePath } from "../src/lib/monitor/flex.mjs";
 
 function setup() {
@@ -76,4 +76,35 @@ test("a quick flick between frames is preserved, and pause can settle the cable"
   assert.deepEqual(wire.centers, rest);
   assert.equal(wire.held, false);
   assert.equal(wire.moving, false);
+});
+
+test("batched parts retain separate transforms and exclude movable hardware", () => {
+  const root = new Group();
+  const { box, cyl } = hardware();
+  const material = new MeshStandardMaterial();
+  const make = (x) => box(root, material, 1, 2, 1, 0.1, x, 0, 0);
+  const left = make(-3);
+  const right = make(3);
+  const button = make(0);
+  cyl(root, material, 0.2, 1, 0, 0, 0);
+  assert.notEqual(
+    left.geometry.attributes.position.array,
+    right.geometry.attributes.position.array,
+  );
+
+  batch(root, [button]);
+  assert.equal(root.children.length, 2);
+  const housing = root.children.find((o) => o !== button);
+  housing.geometry.computeBoundingBox();
+  const { min, max } = housing.geometry.boundingBox;
+  assert.equal(min.x, -3.5);
+  assert.equal(max.x, 3.5);
+  assert.ok(housing.geometry.index);
+  assert.ok(housing.geometry.attributes.normal.array.every(Number.isFinite));
+
+  for (const part of [button, make(5)]) {
+    part.geometry.computeBoundingBox();
+    assert.equal(part.geometry.boundingBox.min.x, -0.5);
+    assert.equal(part.geometry.boundingBox.max.x, 0.5);
+  }
 });

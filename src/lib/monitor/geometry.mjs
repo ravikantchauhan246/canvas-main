@@ -29,22 +29,48 @@ export function mesh(p, g, m, x = 0, y = 0, z = 0) {
   a.receiveShadow = true;
   return a;
 }
-export function box(p, m, w, h, d, r, x, y, z, seg = 1) {
-  return mesh(
-    p,
-    r
-      ? new RoundedBoxGeometry(w, h, d, seg, Math.min(w, h, d, r * 2) / 2)
-      : new T.BoxGeometry(w, h, d),
-    m,
-    x,
-    y,
-    z,
-  );
-}
-export function cyl(p, m, r, d, x, y, z, n = 36) {
-  const c = mesh(p, new T.CylinderGeometry(r, r, d, n), m, x, y, z);
-  c.rotation.x = pi / 2;
-  return c;
+// Compact a shape once, before positioning the many identical vents,
+// screws and ribs. Templates are local to a single monitor build.
+export function hardware() {
+  const shapes = new Map();
+  function shape(key, build) {
+    if (!shapes.has(key)) {
+      // These solid finishes don't use UVs. A plain BufferGeometry also
+      // avoids re-running primitive constructors when cloning the template.
+      const source = new T.BufferGeometry().copy(build());
+      source.deleteAttribute("uv");
+      const compact = mergeVertices(source, 1e-5);
+      const indices = compact.index.array,
+        triangles = [];
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i],
+          b = indices[i + 1],
+          c = indices[i + 2];
+        if (a !== b && a !== c && b !== c) triangles.push(a, b, c);
+      }
+      compact.setIndex(triangles);
+      shapes.set(key, compact);
+    }
+    return shapes.get(key).clone();
+  }
+  function box(p, m, w, h, d, r, x, y, z, seg = 1) {
+    const geometry = shape(`box:${w},${h},${d},${r},${seg}`, () =>
+      r
+        ? new RoundedBoxGeometry(w, h, d, seg, Math.min(w, h, d, r * 2) / 2)
+        : new T.BoxGeometry(w, h, d),
+    );
+    return mesh(p, geometry, m, x, y, z);
+  }
+  function cyl(p, m, r, d, x, y, z, n = 36) {
+    const geometry = shape(
+      `cylinder:${r},${d},${n}`,
+      () => new T.CylinderGeometry(r, r, d, n),
+    );
+    const c = mesh(p, geometry, m, x, y, z);
+    c.rotation.x = pi / 2;
+    return c;
+  }
+  return { box, cyl };
 }
 export function cable(p, m, pts, r) {
   const curve = new T.CatmullRomCurve3(pts.map((u) => V(...u)));
@@ -142,27 +168,11 @@ export function batch(root, exclude) {
   for (const [m, obs] of sets) {
     if (obs.length < 2) continue;
     const parts = obs.map((o) => {
-      const g = o.geometry.index
-        ? o.geometry.toNonIndexed()
-        : o.geometry.clone();
-      g.applyMatrix4(inverse.clone().multiply(o.matrixWorld));
       o.removeFromParent();
-      o.geometry.dispose();
-      return g;
+      if (!m.map) o.geometry.deleteAttribute("uv");
+      return o.geometry.applyMatrix4(inverse.clone().multiply(o.matrixWorld));
     });
-    const geo = mergeGeometries(parts);
-    if (!m.map) geo.deleteAttribute("uv");
-    const compact = mergeVertices(geo, 1e-5);
-    const indices = compact.index.array,
-      cleaned = [];
-    for (let i = 0; i < indices.length; i += 3) {
-      const a = indices[i],
-        b = indices[i + 1],
-        c = indices[i + 2];
-      if (a !== b && a !== c && b !== c) cleaned.push(a, b, c);
-    }
-    compact.setIndex(cleaned);
-    mesh(root, compact, m);
+    mesh(root, mergeGeometries(parts), m);
     for (const geo of parts) geo.dispose();
   }
   function clean(obj) {

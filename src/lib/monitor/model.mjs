@@ -2,8 +2,7 @@ import * as T from "three";
 import {
   group,
   mesh,
-  box,
-  cyl,
+  hardware,
   cable,
   sticker,
   loft,
@@ -15,6 +14,7 @@ import {
 import { cablePath } from "./flex.mjs";
 import { crt } from "./display.mjs";
 export function terminal(mobile) {
+  const { box, cyl } = hardware();
   const root = new T.Group();
   root.name = "RC-01 Developer Terminal";
   const h = group(root, "Display assembly", 0, 3.26, 0);

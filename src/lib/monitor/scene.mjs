@@ -17,7 +17,7 @@ export function mountMonitor(
     matchMedia("(pointer: coarse)").matches || host.clientWidth < 480;
   let expanded = false,
     disposed = false,
-    visible = true,
+    visible = false,
     frame = 0;
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -46,7 +46,10 @@ export function mountMonitor(
     alpha: true,
   });
   canvas.tabIndex = 0;
-  canvas.onblur = () => delete canvas.dataset.pointer;
+  function listen(type, handler) {
+    canvas.addEventListener(type, handler, { signal });
+  }
+  listen("blur", () => delete canvas.dataset.pointer);
   function focusCanvas() {
     canvas.dataset.pointer = "";
     canvas.focus({ preventScroll: true });
@@ -55,7 +58,6 @@ export function mountMonitor(
     "aria-label",
     "RC-01 interactive computer. Tap the screen for apps or drag to rotate. Press ? for controls.",
   );
-  host.append(canvas, input, report);
   const env = new RoomEnvironment(),
     pmrem = new T.PMREMGenerator(renderer);
   const lighting = pmrem.fromScene(env, 0.05);
@@ -215,8 +217,17 @@ export function mountMonitor(
     dirty = true,
     screenDirty = true;
 
+  function invalidate() {
+    dirty = true;
+    if (!frame && visible && !document.hidden && !disposed) {
+      // Idle time must not advance physics or the Debug game on wake.
+      time = performance.now();
+      frame = requestAnimationFrame(loop);
+    }
+  }
   function refreshScreen() {
-    dirty = screenDirty = true;
+    screenDirty = true;
+    invalidate();
   }
   function publish() {
     if (!disposed)
@@ -249,7 +260,7 @@ export function mountMonitor(
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
       renderer.setSize(pixelWidth, pixelHeight, false);
     }
-    dirty = true;
+    invalidate();
   }
   function draw() {
     // Match the poster's screen and LEDs, but begin the sway at the home angle.
@@ -299,13 +310,13 @@ export function mountMonitor(
     fill.intensity = dark ? 0.38 : 0.24;
     hemi.intensity = dark ? 0.12 : 0.37;
     shadow.material.color.setHex(dark ? 0x000000 : 0xffffff);
-    dirty = true;
+    invalidate();
   }
   function spin(v) {
     turn = v;
     if (v) tween = null;
     publish();
-    dirty = true;
+    invalidate();
   }
   function pause(v) {
     paused = v;
@@ -337,7 +348,7 @@ export function mountMonitor(
       T.MathUtils.lerp(v, tween.to[i], r),
     );
     if (f === 1) tween = null;
-    dirty = true;
+    invalidate();
   }
   function modeChanged(mode) {
     const help = {
@@ -389,7 +400,7 @@ export function mountMonitor(
     obj.screen.material.color.setScalar(brightness);
     apps.notify("Brightness " + Math.round(brightness * 100) + "%");
     sound("key");
-    dirty = true;
+    invalidate();
   }
   function palette() {
     if (!on) return;
@@ -405,7 +416,7 @@ export function mountMonitor(
   function fan() {
     if (!on) return;
     boost = !boost;
-    dirty = true;
+    invalidate();
     report.textContent = boost ? "Turbo fan on" : "Normal fan speed";
     hint = boost
       ? "Fan boost on · Tap fan to slow down"
@@ -418,7 +429,7 @@ export function mountMonitor(
     wire.kick(9.6, 2.1, -3.2, at);
     apps.signal();
     sound("pluck");
-    dirty = true;
+    invalidate();
   }
   function pluck() {
     if (
@@ -468,7 +479,7 @@ export function mountMonitor(
   function limit() {
     pitch = T.MathUtils.clamp(pitch, -0.42, 1.47);
     zoom = T.MathUtils.clamp(zoom, 0.68, 2.05);
-    dirty = true;
+    invalidate();
   }
   function cast(e) {
     const r = canvas.getBoundingClientRect();
@@ -593,7 +604,7 @@ export function mountMonitor(
       if (moved) sound("pluck", wire.level);
       else nudge(tap.t);
     }
-    dirty = true;
+    invalidate();
   }
   function turnBy(x, y) {
     yaw -= x * 0.009;
@@ -619,7 +630,7 @@ export function mountMonitor(
     },
     { passive: false, signal },
   );
-  canvas.onpointerdown = (e) => {
+  listen("pointerdown", (e) => {
     if (e.button !== 0) return;
     if (e.pointerType !== "touch") focusCanvas();
     else canvas.dataset.pointer = "";
@@ -643,6 +654,7 @@ export function mountMonitor(
         initial.copy(h.worldToLocal(origin));
         wire.begin(tap.t);
         apps.signal();
+        invalidate();
       }
     } else {
       release(true);
@@ -651,8 +663,8 @@ export function mountMonitor(
       moved = true;
       tween = null;
     }
-  };
-  canvas.onpointermove = (e) => {
+  });
+  listen("pointermove", (e) => {
     const prev = drag.get(e.pointerId);
     if (!prev) {
       if (e.pointerType === "mouse") hover(e);
@@ -680,14 +692,14 @@ export function mountMonitor(
       if (ray.ray.intersectPlane(plane, world)) {
         wire.pull(h.worldToLocal(world).sub(initial));
         apps.signal();
-        dirty = true;
+        invalidate();
       }
     } else if (moved && !scrolling) {
       apps.highlight("");
       tween = null;
       turnBy(p.x - prev.x, p.y - prev.y);
     }
-  };
+  });
   function end(e, cancelled) {
     if (!drag.has(e.pointerId)) return;
     if (grabbing) {
@@ -710,19 +722,20 @@ export function mountMonitor(
     canvas.style.cursor = "";
     apps.highlight("");
   }
-  canvas.onpointerup = (e) => end(e, false);
-  canvas.onlostpointercapture = canvas.onpointercancel = (e) => end(e, true);
-  canvas.onpointerleave = () => apps.highlight("");
-  canvas.onwheel = (e) => {
+  listen("pointerup", (e) => end(e, false));
+  listen("lostpointercapture", (e) => end(e, true));
+  listen("pointercancel", (e) => end(e, true));
+  listen("pointerleave", () => apps.highlight(""));
+  listen("wheel", (e) => {
     if (!expanded && !e.shiftKey) return;
     e.preventDefault();
     if (grabbing) return;
     tween = null;
     zoom *= Math.exp(-e.deltaY * 0.001);
     limit();
-  };
+  });
   // Keyboard shortcuts belong to the focused viewer, never to the rest of the page.
-  canvas.onkeydown = (e) => {
+  listen("keydown", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
     delete canvas.dataset.pointer;
     if (e.key === "Escape" && apps.ss.mode === "home") return;
@@ -757,7 +770,7 @@ export function mountMonitor(
       act();
       limit();
     }
-  };
+  });
   function advance(dt, elapsed = dt) {
     if (!paused) {
       runningTime += dt;
@@ -770,7 +783,7 @@ export function mountMonitor(
       apps.ss.signal = Math.max(0, apps.ss.signal - dt);
     }
     if (wire.advance(dt)) {
-      dirty = true;
+      invalidate();
       if (paused) screenDirty = true;
     }
     moveView(dt);
@@ -787,33 +800,36 @@ export function mountMonitor(
         1 - Math.exp(-4 * dt),
       );
       obj.rotor.rotation.z += dt * fanRate;
-      if (fanRate > 0.02 && Math.cos(yaw) < 0) dirty = true;
+      if (fanRate > 0.02 && Math.cos(yaw) < 0) invalidate();
     }
   }
   function loop(now) {
-    frame = requestAnimationFrame(loop);
-    if (
-      now - last < (wire.moving || tween || turn || grabbing ? 15 : 31) &&
-      !dirty
-    )
-      return;
-    const elapsed = Math.max(0, (now - time) * 0.001);
-    time = now;
-    last = now;
-    advance(Math.min(0.096, elapsed), elapsed);
-    if (dirty || (!paused && (on || turn))) draw();
-  }
-  function schedule() {
-    cancelAnimationFrame(frame);
-    if (visible && !document.hidden && !disposed) {
-      time = performance.now();
-      frame = requestAnimationFrame(loop);
+    // Keep the frame handle live during the tick so invalidations coalesce.
+    const interval = wire.moving || tween || turn || grabbing ? 15 : 31;
+    if (dirty || now - last >= interval) {
+      const elapsed = Math.max(0, (now - time) * 0.001);
+      time = last = now;
+      advance(Math.min(0.096, elapsed), elapsed);
+      if (dirty || (!paused && (on || turn))) draw();
     }
+    // Pausing and switching off still allow short animations to finish.
+    const moving =
+      wire.moving ||
+      tween ||
+      apps.ss.ttl > 0 ||
+      apps.ss.signal > 0 ||
+      (!paused && (on || turn || energy > 0 || fanRate > 0.02));
+    frame = moving ? requestAnimationFrame(loop) : 0;
+  }
+  function syncVisibility() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    invalidate();
   }
   const sizes = new ResizeObserver(resize);
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    schedule();
+    syncVisibility();
   });
   // Keep the terminal prompt above the phone keyboard, including browsers
   // that only resize the visual viewport when the keyboard opens.
@@ -866,14 +882,14 @@ export function mountMonitor(
     report.remove();
   }
   try {
+    host.append(canvas, input, report);
     theme(document.documentElement.classList.contains("dark"));
     resize();
     draw();
     modeChanged("home");
     sizes.observe(canvas);
     visibility.observe(canvas);
-    document.addEventListener("visibilitychange", schedule, { signal });
-    schedule();
+    document.addEventListener("visibilitychange", syncVisibility, { signal });
   } catch (error) {
     dispose();
     throw error;

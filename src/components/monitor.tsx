@@ -57,9 +57,12 @@ export function Monitor({ cards }: { cards: string[][] }) {
 
   useEffect(() => {
     const host = stage.current!;
-    let active = true;
-    let canvas: HTMLCanvasElement | undefined;
     const controller = new AbortController();
+    const { signal } = controller;
+    const canvas = document.createElement("canvas");
+    let nearby = false;
+    let loading = false;
+
     function release() {
       scene.current?.dispose();
       scene.current = null;
@@ -68,54 +71,61 @@ export function Monitor({ cards }: { cards: string[][] }) {
       guide.current?.close();
       viewer.current?.close();
       release();
-      if (active) setStatus(null);
+      setStatus(null);
+    }
+    function needed() {
+      return !signal.aborted && nearby && !document.hidden && !scene.current;
     }
     async function load() {
-      const el = document.createElement("canvas");
-      if (!el.getContext("webgl2", { alpha: true, antialias: true })) return;
-      canvas = el;
-      const { signal } = controller;
-      el.addEventListener(
-        "webglcontextlost",
-        (e) => {
-          e.preventDefault();
-          fallback();
-        },
-        { signal },
-      );
-      el.addEventListener(
-        "webglcontextrestored",
-        () => {
-          if (active) void load().catch(fallback);
-        },
-        { signal, once: true },
-      );
-      const [mod] = await Promise.all([
-        import("@/lib/monitor/scene.mjs"),
-        document.fonts
-          .load('600 48px "JetBrains Mono Variable"')
-          .catch(() => []),
-      ]);
-      if (!active || el !== canvas || el.getContext("webgl2")?.isContextLost())
-        return;
-      scene.current = mod.mountMonitor(el, host, {
-        cards,
-        onChange: setStatus,
-        toggleTheme: () => switchLighting(),
-        help: () => showGuide(),
-      });
+      if (loading || !needed()) return;
+      loading = true;
+      try {
+        const gl = canvas.getContext("webgl2", {
+          alpha: true,
+          antialias: true,
+        });
+        if (!gl || gl.isContextLost()) return;
+        const [mod] = await Promise.all([
+          import("@/lib/monitor/scene.mjs"),
+          document.fonts
+            .load('600 48px "JetBrains Mono Variable"')
+            .catch(() => []),
+        ]);
+        // The visitor may have already scrolled away while Three.js loaded.
+        if (!needed() || gl.isContextLost()) return;
+        scene.current = mod.mountMonitor(canvas, host, {
+          cards,
+          onChange: setStatus,
+          toggleTheme: () => switchLighting(),
+          help: () => showGuide(),
+        });
+      } catch {
+        if (!signal.aborted) fallback();
+      } finally {
+        loading = false;
+      }
     }
+
+    // Reuse the restored context instead of allocating another one on each loss.
+    canvas.addEventListener(
+      "webglcontextlost",
+      (event) => {
+        event.preventDefault();
+        fallback();
+      },
+      { signal },
+    );
+    canvas.addEventListener("webglcontextrestored", load, { signal });
+    document.addEventListener("visibilitychange", load, { signal });
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        void load().catch(fallback);
+        nearby = entry.isIntersecting;
+        if (nearby) void load();
       },
       { rootMargin: "150px" },
     );
     observer.observe(host);
     return () => {
-      active = false;
       observer.disconnect();
       controller.abort();
       release();

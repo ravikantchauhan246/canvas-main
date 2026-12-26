@@ -455,6 +455,24 @@ html:has(#hero) {
   font-size: 3.2cqw;
 }
 
+/* Keep chapter geometry, text and controls available while deferring the
+   artwork. Direct links, keyboard focus, print and no-script use load it now. */
+@media screen and (scripting: enabled) {
+  .chapter:not([data-artwork], :target, :focus-within) {
+    .machine::after,
+    .feed-key,
+    .deck-header::before,
+    .cap,
+    .writer-deck::after,
+    .writer-deck button {
+      background-image: none;
+    }
+    .feed {
+      --fibres: none;
+    }
+  }
+}
+
 /* History */
 #work {
   background: radial-gradient(
