@@ -5,6 +5,7 @@ import { Writing } from "@/components/desk/writing";
 import { Email } from "@/components/desk/email";
 import { Kicker, Title } from "@/components/desk/elements";
 import "./desk.css";
+import "./typewriter.css";
 import { ArrowDown, ArrowUp, Download, MapPin } from "lucide-react";
 import Contact from "@/components/Contact";
 import { Motion } from "@/components/motion";
@@ -128,25 +129,8 @@ export default async function Page() {
             <Title>Let’s talk</Title>
             <Email address={DATA.contact.email} />
             <Socials />
-            <svg viewBox="0 0 435 146" className="flight" aria-hidden="true">
-              <path
-                className="flight-path"
-                d="M3 77C51 107 136 142 181 94C236 39 135 17 143 80C150 145 260 124 333 58"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeDasharray="6 7"
-              />
-              <g className="plane">
-                <path fill="#b5370c" d="m318 35 92-28-68 63-1-22Z" />
-                <path fill="#ff6c2d" d="m318 35 92-28-69 41Z" />
-                <path fill="#fa4d0c" d="m342 70 11-17 57-46Z" />
-                <path fill="#ff8043" d="m349 51 61-44-37 67Z" />
-                <path fill="#ffab69" d="m349 51 61-44-59 46Z" />
-              </g>
-            </svg>
           </div>
-          <Contact />
+          <Contact recipient={DATA.name} />
         </div>
         <footer className="wrap">
           <span>

@@ -1,16 +1,45 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Check, RotateCcw } from "lucide-react";
+import { TypewriterKeys } from "./desk/typewriter-keys";
 
-export default function Contact() {
+function Postmark() {
+  return (
+    <svg
+      viewBox="0 0 102 51"
+      className="postmark"
+      fill="none"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="76" cy="25.5" r="24" strokeWidth="1.6" />
+      <circle cx="76" cy="25.5" r="20" strokeDasharray="2 2" />
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="M60 21 90 14 73 37 72 27 86 17 69 25Z"
+      />
+      {[16, 22, 28, 34].map((y) => (
+        <path
+          key={y}
+          transform={`translate(0 ${y})`}
+          strokeWidth="1.6"
+          d="M1 0Q9 -5 20 0T40 0T60 0"
+        />
+      ))}
+    </svg>
+  );
+}
+
+export default function Contact({ recipient }: { recipient: string }) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
     "idle",
   );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === "sending") return;
+    if (status === "sending" || status === "sent") return;
     const form = event.currentTarget;
     const formData = new FormData(form);
     formData.append("access_key", "0fd93a7e-2dbc-47f9-9bdf-20eb2b72d9ea");
@@ -23,80 +52,128 @@ export default function Contact() {
       });
       if (!response.ok || !(await response.json()).success)
         throw new Error("Submission failed");
-      form.reset();
-      setStatus("sent");
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        form
-          .closest("#contact")
-          ?.querySelector(".plane")
-          ?.animate(
-            [
-              { transform: "translate(0,0)", opacity: 1 },
-              {
-                transform: "translate(180px,-140px) rotate(9deg)",
-                opacity: 0,
-                offset: 0.48,
-              },
-              { transform: "translate(-38px,32px)", opacity: 0, offset: 0.5 },
-              { transform: "translate(0,0)", opacity: 1 },
-            ],
-            { duration: 1050, easing: "ease-in-out" },
-          );
-      }
     } catch {
       setStatus("error");
+      return;
     }
+
+    // Delivery is confirmed. A cancelled animation must never suggest a retry.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const feed = form.querySelector(".letter");
+      const eject = feed?.animate?.(
+        [
+          { transform: "translateY(0)", opacity: 1 },
+          { transform: "translateY(-64%)", opacity: 0 },
+        ],
+        { duration: 380, easing: "ease-in", fill: "forwards" },
+      );
+      await eject?.finished.catch(() => {});
+      eject?.cancel();
+    }
+    form.reset();
+    setStatus("sent");
   }
+
+  const sent = status === "sent";
+  const sending = status === "sending";
+  const failed = status === "error";
 
   return (
     <form
+      className="typewriter"
+      method="post"
+      aria-label="Contact form"
+      data-status={status}
+      aria-busy={sending}
       onSubmit={submit}
-      onChange={() => {
-        if (status !== "sending") setStatus("idle");
+      onInput={() => {
+        if (failed) setStatus("idle");
       }}
     >
-      <fieldset disabled={status === "sending"}>
-        <label>
-          Name
-          <input
-            name="name"
-            autoComplete="name"
-            required
-            maxLength={100}
-            placeholder="Your name"
-          />
-        </label>
-        <label>
-          Email
-          <input
-            type="email"
-            name="email"
-            autoComplete="email"
-            required
-            maxLength={254}
-            placeholder="you@company.com"
-          />
-        </label>
-        <label>
-          Message
-          <textarea
-            name="message"
-            required
-            rows={4}
-            maxLength={5000}
-            placeholder="What would you like to discuss?"
-          />
-        </label>
-        <button className="pill primary" type="submit">
-          {status === "sending" ? "Sending…" : "Send message"}{" "}
-          <ArrowUpRight size={18} />
+      <div className="letter-feed">
+        <div className="letter">
+          <div className="letterhead">
+            <span>To</span> {recipient}
+            <Postmark />
+          </div>
+          <fieldset disabled={sending || sent}>
+            <label>
+              <span>Name</span>
+              <input
+                name="name"
+                autoComplete="name"
+                required
+                maxLength={100}
+                placeholder="Your name"
+              />
+            </label>
+            <label>
+              <span>Email</span>
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+                placeholder="you@company.com"
+              />
+            </label>
+            <label>
+              <span>Message</span>
+              <textarea
+                name="message"
+                required
+                rows={3}
+                maxLength={5000}
+                placeholder="Hi Ravikant, …"
+              />
+            </label>
+          </fieldset>
+          <div role="status">
+            {sent && (
+              <>
+                <Check aria-hidden="true" />
+                <strong>Message sent.</strong>
+                Thanks for getting in touch!
+              </>
+            )}
+            {failed && "Couldn’t send. Try again or email me directly."}
+          </div>
+        </div>
+      </div>
+      <div className="writer-deck">
+        <TypewriterKeys disabled={sent || sending} />
+        <button
+          type={sent ? "button" : "submit"}
+          className="send-bar"
+          disabled={sending}
+          onClick={
+            sent
+              ? (event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget.form!;
+                  setStatus("idle");
+                  requestAnimationFrame(() =>
+                    form.querySelector("input")?.focus(),
+                  );
+                }
+              : undefined
+          }
+        >
+          {sending
+            ? "Sending…"
+            : sent
+              ? "Write another"
+              : failed
+                ? "Try again"
+                : "Send message"}
+          {sent || failed ? (
+            <RotateCcw aria-hidden="true" />
+          ) : (
+            <ArrowUpRight aria-hidden="true" />
+          )}
         </button>
-      </fieldset>
-      <p role="status">
-        {status === "sent" && "Thanks! Your message was sent."}
-        {status === "error" &&
-          "Couldn’t send your message. Please retry or email me directly."}
-      </p>
+      </div>
     </form>
   );
 }

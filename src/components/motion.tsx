@@ -68,14 +68,11 @@ export function Motion() {
         ease: "back.out(1.15)",
         clearProps: "transform",
       });
-      enter(".flight", ".plane", {
-        x: -120,
-        y: 48,
-        rotation: 21,
-        opacity: 0,
-        duration: 1.05,
+      enter(".typewriter", ".letter-feed", {
+        y: 52,
+        duration: 0.65,
         ease: "power3.out",
-        clearProps: "opacity,transform",
+        clearProps: "transform",
       });
       return () => observer.disconnect();
     });

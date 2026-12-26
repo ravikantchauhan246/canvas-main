@@ -42,7 +42,7 @@ The blog disk loads the latest published article from `/api/blog/latest` as it a
 - Edit `src/data/resume.tsx` for contact, profile and education details. Keep the legacy example projects and hackathons hidden. The generated PDF lives at `/resume.pdf`. Review its layout after changing the text.
 - Manage roles and skills at `/admin` after [one-time portfolio setup](PORTFOLIO-SETUP.md). The monitor and résumé use published data. The original data in `src/data/portfolio.json` provides a fallback. The pass QR code in `public/portfolio-qr.svg` points to https://ravikantchauhan.tech.
 - Open `/admin` to manage articles. Follow [Blog Studio setup](BLOG-SETUP.md) for Supabase and Vercel. Without configuration, the public blog reads `content/*.mdx`, and `pnpm dev` offers a browser-only demo.
-- The contact form uses the existing Web3Forms destination. Exercise submissions with a mocked endpoint during development. The plane flies on a successful response.
+- The contact form uses the existing Web3Forms destination. Exercise submissions with a mocked endpoint during development. The typewriter accepts native input and key taps. It feeds out the letter only on a successful response and keeps the draft for retries.
 - The monitor lives in `src/components/monitor.tsx` and `src/lib/monitor/`. Keep `public/rc-01.webp` and `public/rc-01-dark.webp` in sync with the initial view. These stills appear during loading and when WebGL 2 is unavailable. Update `public/portfolio.png` if the hero design changes.
 
 See [the design prompt](CODEX-DESIGN-PROMPT.md) for the full brief and browser checks.
