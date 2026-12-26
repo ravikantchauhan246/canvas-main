@@ -20,7 +20,7 @@ import {
 import { Kicker, Title } from "./elements";
 import { bankSize, indexText, keyText, type Skill } from "@/lib/portfolio";
 import { dialIndex, stepsTo } from "@/lib/rotary";
-import { KeypadCable } from "./keypad-cable";
+import { DeviceCable } from "./device-cable";
 import { SkillDial } from "./skill-dial";
 export function CapIcon({ name, label }: { name: string; label: string }) {
   if (name === "Apex") return <CodeXml />;
@@ -267,7 +267,7 @@ function Keypad({ skills, initial }: { skills: Skill[]; initial: number }) {
         </div>
         <div className="visual keys-scene">
           <div className="device">
-            <KeypadCable button={pluck} />
+            <DeviceCable device="keypad" button={pluck} />
             <div className="deck">
               <div className="deck-header">
                 <div className="brandline">

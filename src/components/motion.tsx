@@ -49,12 +49,6 @@ export function Motion() {
         entrances.set(element, gsap.from(target, { ...vars, paused: true }));
         observer.observe(element);
       }
-      enter(".printer", ".sheet", {
-        yPercent: -101,
-        duration: 1.05,
-        ease: "steps(36)",
-        clearProps: "transform",
-      });
       enter(".device", ".device", {
         y: 35,
         rotation: -5,

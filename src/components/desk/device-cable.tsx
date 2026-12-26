@@ -3,15 +3,19 @@ import { keypadCable } from "@/lib/keypad-cable";
 
 const initial = keypadCable().path();
 
-export function KeypadCable({
+export function DeviceCable({
   button,
+  device,
 }: {
+  device: "keypad" | "printer";
   button: RefObject<HTMLButtonElement | null>;
 }) {
+  const wire = device + "-wire";
+  const shadow = device + "-wire-shadow";
   const root = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const svg = root.current!;
-    const path = svg.querySelector<SVGPathElement>("#keypad-wire")!;
+    const path = svg.querySelector<SVGPathElement>("#" + wire)!;
     const hit = svg.querySelector<SVGPathElement>(".cord-hit")!;
     const cable = keypadCable();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -117,61 +121,61 @@ export function KeypadCable({
       controller.abort();
       stop();
     };
-  }, [button]);
+  }, [button, wire]);
 
   return (
     <svg
       ref={root}
-      className="orange-cord"
+      className={device === "keypad" ? "orange-cord" : "printer-cord"}
       viewBox="0 -112 190 138"
       fill="none"
       aria-hidden="true"
     >
       <defs>
-        <path id="keypad-wire" d={initial} />
-        <filter id="wire-shadow">
+        <path id={wire} d={initial} />
+        <filter id={shadow}>
           <feGaussianBlur stdDeviation="1.1" />
         </filter>
       </defs>
       <use
-        href="#keypad-wire"
+        href={"#" + wire}
         x=".7"
         y="1.55"
-        filter="url(#wire-shadow)"
+        filter={`url(#${shadow})`}
         stroke="#38140054"
         strokeWidth="3.9"
       />
       <use
-        href="#keypad-wire"
+        href={"#" + wire}
         x=".3"
         y=".68"
         stroke="#45140020"
         strokeWidth="3.65"
       />
-      <use href="#keypad-wire" stroke="#902805" strokeWidth="3.55" />
+      <use href={"#" + wire} stroke="#902805" strokeWidth="3.55" />
       <use
-        href="#keypad-wire"
+        href={"#" + wire}
         x="-.06"
         y="-.12"
         stroke="#d44209"
         strokeWidth="3.32"
       />
       <use
-        href="#keypad-wire"
+        href={"#" + wire}
         x="-.22"
         y="-.36"
         stroke="#f45a11"
         strokeWidth="2.64"
       />
       <use
-        href="#keypad-wire"
+        href={"#" + wire}
         x="-.55"
         y="-.66"
         stroke="#ff7525"
         strokeWidth="1.64"
       />
       <use
-        href="#keypad-wire"
+        href={"#" + wire}
         x="-.8"
         y="-.93"
         stroke="#ffaf76"
