@@ -151,7 +151,7 @@ export function useLanyard() {
       physics = lanyard({
         drop: (cy - s.top) / width + 0.12,
         left: Math.min(1.12, (r.left - s.left) / width - 0.05),
-        right: Math.min(1.05, (s.right - r.right) / width - 0.24),
+        right: Math.min(1.12, (s.right - r.right) / width - 0.05),
         down: Math.min(0.64, (s.bottom - r.bottom) / width - 0.065),
       });
       paint();
@@ -195,7 +195,7 @@ export function useLanyard() {
       intro.disconnect();
       if (reduced.matches || pointer) return;
       physics.begin(0, 0, 0);
-      physics.pull(0.13, -0.21, 0.1);
+      physics.pull(0, -0.16, 0.1);
       physics.release(0.1, true);
       play();
     });

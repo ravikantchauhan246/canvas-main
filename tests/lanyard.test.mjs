@@ -87,3 +87,19 @@ test("an extreme pull stays bounded and can be caught mid-swing without jumping"
     assert.deepEqual(advance(model, 3), home);
   }
 });
+
+test("the pass and strap hang on the centreline at rest and during the entrance", () => {
+  const model = lanyard(bounds);
+  const upright = () => {
+    const { cx, rotation, ax, mx, bx, hinge } = model.pose();
+    assert.ok([cx, rotation, ax, mx, bx, hinge].every((n) => n === 0));
+  };
+  upright();
+  model.begin(0, 0, 0);
+  model.pull(0, -0.16, 0.1);
+  model.release(0.1, true);
+  for (let i = 0; i < 180; i++) {
+    model.advance(1 / 60);
+    upright();
+  }
+});

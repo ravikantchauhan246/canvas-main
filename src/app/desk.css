@@ -169,7 +169,6 @@ html:has(#hero) {
   width: 100%;
   height: 100%;
   perspective: 1450px;
-  transform: translate(12.29%, -0.38%) rotate(-5deg);
 }
 .webbing {
   /* Keep the whole swing inside the SVG paint area, including above the card. */
@@ -485,7 +484,6 @@ html:has(#hero) {
   container-type: inline-size;
   width: min(88%, max(410px, 57svh), 590px);
   aspect-ratio: 100 / 102;
-  transform: rotate(3.5deg);
   color: #322c25;
   --spot: #ca440e;
 }
@@ -612,10 +610,12 @@ html:has(#hero) {
 /* The slot is the only clipping edge. Pulling unspools more stock above the ink. */
 .feed {
   position: absolute;
-  top: 22.15cqw;
+  /* Repeat a ten-tooth edge at the same pitch as the 82 exposed teeth. */
+  --fibres: url(/printer/edge.svg) repeat-x left bottom / 12.195% 0.81cqw;
+  top: 21.98cqw;
   left: 9.6%;
   width: 80.8%;
-  clip-path: inset(0 -55% -70%);
+  clip-path: inset(0 -55% -110%);
 }
 .sheet {
   position: relative;
@@ -646,7 +646,7 @@ html:has(#hero) {
       #beaf9529
     ),
     linear-gradient(
-      #cabda6 0%,
+      #fbf7ee 0%,
       #fffcf4 6%,
       #f0e9d9 15%,
       #fdfbf4 29%,
@@ -659,36 +659,43 @@ html:has(#hero) {
     0 0.75cqw 1.05cqw -0.4cqw #2816044a,
     1.1cqw 3.4cqw 4.7cqw -1.2cqw #3217064d,
     2.8cqw 8cqw 10cqw -3.7cqw #3519002b;
-  transform-origin: center top;
-  transform: translateY(var(--extra, 0px)) skewX(var(--lean, 0deg));
+  transform-origin: left top;
+  transform: var(--pose, none);
 }
 .paper-stock:before {
   content: "";
   position: absolute;
-  inset: -12cqw 0 100%;
-  background: linear-gradient(#fffdf8, #dfd3bc 65%, #cabda6);
+  /* The rollers give up to 7.8% of a receipt width before the blade bites. */
+  inset: calc(-0.078 * 80.8cqw) 0 calc(100% - 1px);
+  background: #fbf7ee;
+  transform: scaleY(-1);
+  mask:
+    linear-gradient(black, black) no-repeat left top/100% calc(100% - 0.67cqw),
+    var(--fibres);
 }
+/* A diagonal crease follows the changing point of contact on the blade. */
 .paper-stock:after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -5.55cqw 0 0;
   pointer-events: none;
   background: linear-gradient(
-    145deg,
-    #fff9,
-    transparent 25%,
-    #5c300a69 76%,
-    #fff 88%,
-    #85551c96
-  );
-  opacity: var(--shade, 0);
-}
-[data-phase="cutting"] .paper-stock:before {
-  display: none;
+      115deg,
+      transparent 40%,
+      #78513218 46%,
+      #552e0f4d 49.6%,
+      #fff9 51.6%,
+      #fff1 55%,
+      #73532d19 58%,
+      transparent 63%
+    )
+    var(--ridge, 37%) top / 300% 100%;
+  transform: scaleX(var(--side, 1));
+  opacity: var(--crease, 0);
 }
 .sheet:after {
-  transform-origin: center top;
-  transform: translateY(var(--extra, 0px)) skewX(var(--lean, 0deg));
+  transform-origin: left top;
+  transform: var(--pose, none);
   opacity: 0.08;
   mix-blend-mode: multiply;
 }
@@ -699,8 +706,14 @@ html:has(#hero) {
   height: 4.6cqw;
   background: linear-gradient(#100c049e, #271b0b21 38%, transparent);
 }
-[data-phase="cutting"] .slot-shadow {
-  display: none;
+/* Leave the matching edge of the roll behind as the receipt comes free. */
+.slot-shadow:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.81cqw;
+  mask: var(--fibres);
+  background: #c4b397;
 }
 .paper-header,
 .paper-footer {
@@ -790,13 +803,9 @@ html:has(#hero) {
   top: calc(100% - 1px);
   left: 0;
   right: 0;
-  height: 1cqw;
-  background: conic-gradient(
-      from -45deg at 50% 100%,
-      #f8f2e6 90deg,
-      transparent 0
-    )
-    0 0 / 2cqw 100%;
+  height: 0.81cqw;
+  background: #f8f2e6;
+  mask: var(--fibres);
 }
 .paper-footer .barcode {
   width: 30cqw;
@@ -831,6 +840,16 @@ html:has(#hero) {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .print-actions {
+    transition: opacity 0.14s;
+  }
+  .printer:is([data-phase="release"], [data-phase="cutting"])
+    ~ .print-actions:not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .print-actions .grip {
   position: static;
@@ -915,7 +934,6 @@ html:has(#hero) {
   container-type: inline-size;
   width: min(85%, max(429px, 58svh), 610px);
   aspect-ratio: 100 / 98;
-  transform: rotate(-7deg);
   margin-top: 7%;
   user-select: none;
 }
@@ -1278,7 +1296,6 @@ html:has(#hero) {
   display: block;
   width: min(72%, max(340px, 46svh), 515px);
   aspect-ratio: 0.98;
-  transform: rotate(9deg);
   position: relative;
   filter: drop-shadow(0.24cqw 0.27cqw 0.22cqw #55170658)
     drop-shadow(1cqw 2cqw 1.75cqw #390e0048);
@@ -1774,7 +1791,6 @@ footer a {
   }
   .hung {
     width: clamp(168px, 48vw, 226px);
-    right: clamp(16px, 5vw, 23px);
     margin: 0;
   }
   .grip {
@@ -1797,7 +1813,6 @@ footer a {
   }
   .printer {
     width: min(100%, 440px);
-    transform: rotate(1.6deg);
   }
   .print-actions .grip {
     padding-inline: clamp(4px, 1.8vw, 12px);
@@ -1819,7 +1834,6 @@ footer a {
 
   .device {
     width: min(90%, 406px);
-    transform: rotate(-4deg);
     margin: 0;
   }
   .keys-scene {

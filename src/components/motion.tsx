@@ -51,7 +51,6 @@ export function Motion() {
       }
       enter(".device", ".device", {
         y: 35,
-        rotation: -5,
         duration: 0.86,
         ease: "power3.out",
         clearProps: "transform",
@@ -65,7 +64,6 @@ export function Motion() {
       });
       enter(".disk", ".disk", {
         y: 48,
-        rotation: 16,
         duration: 0.87,
         ease: "back.out(1.15)",
         clearProps: "transform",

@@ -2,11 +2,8 @@
 // A rigid pass hangs from a spring. Its orientation and the middle of the
 // ribbon have their own inertia so they can trail the motion of the clip.
 export const height = 1.41;
-const restAngle = (-5 * Math.PI) / 180;
 const pivot = 0.64; // centre to the rivet
 const clasp = 0.15; // rivet to the strap inside the metal clip
-const homeX = -height * Math.sin(restAngle);
-const homeY = height * (Math.cos(restAngle) - 1);
 const step = 1 / 120;
 
 function limit(value: number, max: number) {
@@ -130,8 +127,7 @@ export function lanyard(bounds: Bounds) {
     angle += spin * step;
     follow();
 
-    const clipX =
-      x + pivot * (Math.sin(restAngle + angle) - Math.sin(restAngle));
+    const clipX = x + pivot * Math.sin(angle);
     midSpeed += (490 * (clipX / 2 - mid) - 23 * midSpeed) * step;
     mid += midSpeed * step;
 
@@ -176,22 +172,18 @@ export function lanyard(bounds: Bounds) {
   }
 
   function pose() {
-    const rotation = restAngle + angle;
-    const cx = homeX + x,
-      cy = homeY + y;
-    const ax = homeX + drop * Math.tan(restAngle),
-      ay = homeY - drop;
-    const pinX = cx + pivot * Math.sin(rotation),
-      pinY = cy - pivot * Math.cos(rotation);
+    const ax = 0,
+      ay = -drop;
+    const pinX = x + pivot * Math.sin(angle),
+      pinY = y - pivot * Math.cos(angle);
     const dx = pinX - ax,
       dy = pinY - ay;
     const length = Math.hypot(dx, dy);
-    const rest = drop / Math.cos(restAngle) - pivot;
-    // Elastic recoil sends a small wave up the strap. When lifted, extra
-    // fabric bows to one side instead of collapsing onto the buckle.
-    const lag = mid - (pinX - homeX - pivot * Math.sin(restAngle)) / 2;
+    const rest = drop - pivot;
+    // Bend slack fabric toward the pull, keeping a vertical drop centred.
+    const lag = mid - pinX / 2;
     const bow = limit(
-      1.6 * lag + 0.48 * Math.max(0, 1 - length / rest),
+      1.6 * lag + 0.48 * Math.max(0, 1 - length / rest) * Math.tanh(dx * 8),
       length * 0.19,
     );
     const mx = (ax + pinX) / 2 + (bow * dy) / length;
@@ -199,12 +191,25 @@ export function lanyard(bounds: Bounds) {
     // The ribbon enters the clasp along its tangent. Only the card twists
     // out of plane, around the same rivet, as the band catches up.
     const tangent = Math.atan2(mx - pinX, pinY - my);
-    const hinge = tangent - rotation;
+    const hinge = tangent - angle;
     const bx = pinX + clasp * Math.sin(tangent);
     const by = pinY - clasp * Math.cos(tangent);
     const stretch = Math.hypot(bx - ax, by - ay) / (rest - clasp);
     const twist = limit(0.36 * angle + 1.5 * lag, 0.26);
-    return { cx, cy, rotation, twist, hinge, ax, ay, mx, my, bx, by, stretch };
+    return {
+      cx: x,
+      cy: y,
+      rotation: angle,
+      twist,
+      hinge,
+      ax,
+      ay,
+      mx,
+      my,
+      bx,
+      by,
+      stretch,
+    };
   }
 
   return { begin, pull, release, advance, pose };
