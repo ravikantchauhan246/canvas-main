@@ -61,6 +61,14 @@ test("article metadata carries the editor's title, cover and publication date", 
   }
 });
 
+test("the public profile points directly to GitHub and LinkedIn", () => {
+  const { mainEntity } = profileSchema({ experience: [], skills: [] });
+  assert.deepEqual(mainEntity.sameAs, [
+    "https://github.com/ravikantchauhan246",
+    "https://www.linkedin.com/in/ravikantchauhan2002/",
+  ]);
+});
+
 test("profile uses the public skills and never claims a past job as current", () => {
   const past = { title: "Past role", company: "Former employer", end: "2025-02" };
   const current = { title: "Consultant", company: "Current employer", end: "" };

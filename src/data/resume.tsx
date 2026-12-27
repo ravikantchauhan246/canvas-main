@@ -1,4 +1,4 @@
-import { site } from "@/lib/seo";
+import { site, socialProfiles } from "@/lib/seo";
 import { Icons } from "@/components/icons";
 import { HomeIcon, NotebookIcon } from "lucide-react";
 
@@ -19,22 +19,15 @@ export const DATA = {
     social: {
       GitHub: {
         name: "GitHub",
-        url: "https://links.ravikant.tech/github",
+        url: socialProfiles.GitHub,
         icon: Icons.github,
 
         navbar: true,
       },
       LinkedIn: {
         name: "LinkedIn",
-        url: "https://links.ravikant.tech/lnkd",
+        url: socialProfiles.LinkedIn,
         icon: Icons.linkedin,
-
-        navbar: true,
-      },
-      X: {
-        name: "X",
-        url: "https://links.ravikant.tech/x.com",
-        icon: Icons.x,
 
         navbar: true,
       },

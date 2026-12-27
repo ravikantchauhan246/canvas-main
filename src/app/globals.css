@@ -343,9 +343,6 @@ strong {
   width: 20px;
   height: 20px;
 }
-.socials a:last-child svg {
-  width: 18px;
-}
 .location {
   gap: 8px;
   color: var(--secondary);
@@ -880,9 +877,6 @@ footer a {
   .socials svg {
     width: 18px;
     height: 18px;
-  }
-  .socials a:last-child svg {
-    width: 16px;
   }
   footer {
     font-size: 12px;

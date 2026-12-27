@@ -9,6 +9,11 @@ export const site = {
     "Explore Ravikant Chauhan’s Salesforce work with Apex and Lightning Web Components (LWC). View his experience, download his résumé or get in touch.",
 } as const;
 
+export const socialProfiles = {
+  GitHub: "https://github.com/ravikantchauhan246",
+  LinkedIn: "https://www.linkedin.com/in/ravikantchauhan2002/",
+} as const;
+
 export const homeTitle = `${site.name} | Salesforce Developer in Pune`;
 export const author = {
   "@type": "Person",
@@ -70,7 +75,7 @@ export function profileSchema({ skills, experience }: Portfolio) {
       ...author,
       description: "Software developer specializing in Salesforce, Apex and Lightning Web Components.",
       homeLocation: { "@type": "Place", name: site.location },
-      sameAs: ["https://github.com/ravikantchauhan246"],
+      sameAs: Object.values(socialProfiles),
       knowsAbout: skills.map((skill) => skill.name),
       jobTitle: current?.title,
       worksFor: current && { "@type": "Organization", name: current.company },
