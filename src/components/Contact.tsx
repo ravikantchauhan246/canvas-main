@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Check, RotateCcw } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { TypewriterKeys } from "./desk/typewriter-keys";
+
+const paperPlane = "M60 21 90 14 73 37 72 27 86 17 69 25Z";
 
 function Postmark() {
   return (
@@ -15,11 +17,7 @@ function Postmark() {
     >
       <circle cx="76" cy="25.5" r="24" strokeWidth="1.6" />
       <circle cx="76" cy="25.5" r="20" strokeDasharray="2 2" />
-      <path
-        fill="currentColor"
-        stroke="none"
-        d="M60 21 90 14 73 37 72 27 86 17 69 25Z"
-      />
+      <path fill="currentColor" stroke="none" d={paperPlane} />
       {[16, 22, 28, 34].map((y) => (
         <path
           key={y}
@@ -77,6 +75,13 @@ export default function Contact({ recipient }: { recipient: string }) {
   const sent = status === "sent";
   const sending = status === "sending";
   const failed = status === "error";
+  const action = sending
+    ? "Sending…"
+    : sent
+      ? "Write another"
+      : failed
+        ? "Try again"
+        : "Send message";
 
   return (
     <form
@@ -146,6 +151,7 @@ export default function Contact({ recipient }: { recipient: string }) {
         <button
           type={sent ? "button" : "submit"}
           className="send-bar"
+          aria-label={action}
           disabled={sending}
           onClick={
             sent
@@ -160,17 +166,13 @@ export default function Contact({ recipient }: { recipient: string }) {
               : undefined
           }
         >
-          {sending
-            ? "Sending…"
-            : sent
-              ? "Write another"
-              : failed
-                ? "Try again"
-                : "Send message"}
+          {action}
           {sent || failed ? (
             <RotateCcw aria-hidden="true" />
           ) : (
-            <ArrowUpRight aria-hidden="true" />
+            <svg viewBox="59 13 32 25" fill="currentColor" aria-hidden="true">
+              <path d={paperPlane} />
+            </svg>
           )}
         </button>
       </div>
