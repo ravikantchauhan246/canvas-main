@@ -1,5 +1,5 @@
 import { configured, reader } from "@/lib/blog/supabase";
-import { renderHTML, safeImage } from "@/lib/blog/content";
+import { highlightAutoBlocks, renderHTML, safeImage } from "@/lib/blog/content";
 import type { Article } from "@/lib/blog/types";
 import { cache } from "react";
 import { notFound } from "next/navigation";
@@ -33,6 +33,7 @@ export async function markdownToHTML(markdown: string) {
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
+    .use(highlightAutoBlocks)
     .use(rehypePrettyCode, {
       // https://rehype-pretty.pages.dev/#usage
       theme: {

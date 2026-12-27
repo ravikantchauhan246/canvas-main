@@ -133,3 +133,43 @@ test("previews and published HTML preserve code and remove unsafe markup", async
   assert.match(code, /--shiki-dark/);
   assert.match(code, /Example/);
 });
+
+test("untagged code from Blog Studio keeps its editor highlighting when rendered", async () => {
+  const snippets = [
+    'print("Hello, World!")',
+    'console.log("Hello, World!");',
+    'puts "Hello, World!"',
+    '&lt;?php\necho "Hello, World!";\n?&gt;',
+    'echo "Hello, World!"',
+  ];
+  const body = snippets.map((text) => `<pre><code>${text}</code></pre>`).join("");
+  const article = await renderHTML(body);
+  assert.equal(article, await renderHTML(body, true));
+  assert.equal(article.match(/hljs-string/g)?.length, snippets.length);
+  assert.match(article, /hljs-keyword">echo/);
+  assert.equal(cleanHTML(body), body);
+});
+
+test("auto highlighting preserves literal text, inline code and explicit language choices", async () => {
+  const html = await renderHTML(
+    '<p><code>print("inline")</code></p>' +
+      '<pre><code>xyz</code></pre><pre><code></code></pre>' +
+      '<pre><code class="language-plaintext">print("plain")</code></pre>' +
+      '<pre><code class="language-python">print("Python")</code></pre>' +
+      '<blockquote><pre><code>print("&lt;script&gt;")</code></pre></blockquote>',
+  );
+  assert.match(html, /<p><code>print\("inline"\)<\/code><\/p>/);
+  assert.match(html, /<pre><code>xyz<\/code><\/pre><pre><code><\/code><\/pre>/);
+  assert.match(html, /data-language="plaintext"/);
+  assert.match(html, /data-language="python"/);
+  assert.equal(html.match(/hljs-string/g)?.length, 1);
+  assert.match(html, /(?:&#x3C;|&lt;)script/);
+  assert.doesNotMatch(html, /<script>/);
+});
+
+test("auto detection keeps the complete listing beyond the language sample", async () => {
+  const source = 'console.log("example");\n'.repeat(110) + 'console.log("last line");';
+  const html = await renderHTML(`<pre><code>${source}</code></pre>`);
+  assert.match(html, /hljs-string/);
+  assert.equal(html.replace(/<[^>]*>/g, ""), source);
+});

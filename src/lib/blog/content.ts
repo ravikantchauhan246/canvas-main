@@ -3,6 +3,7 @@ import { unified } from "unified";
 import rehypeParse from "rehype-parse";
 import pretty from "rehype-pretty-code";
 import stringify from "rehype-stringify";
+import { lowlight } from "./highlight.mjs";
 import type { Article } from "./types";
 
 export function safeImage(src: string, demo = false) {
@@ -69,9 +70,32 @@ export function cleanHTML(html: string, demo = false) {
     nestingLimit: 32,
   });
 }
+
+// Tiptap's automatic highlighting is an editor decoration, not saved HTML.
+// Recreate it on sanitized text nodes. Explicit languages stay with Shiki.
+export function highlightAutoBlocks() {
+  type Tree = ReturnType<typeof lowlight.highlight>;
+  function visit(node: Tree | Tree["children"][number]) {
+    if (node.type === "root") return node.children.forEach(visit);
+    if (node.type !== "element") return;
+    if (node.tagName !== "pre") return node.children.forEach(visit);
+
+    const [code] = node.children;
+    if (code?.type !== "element" || code.tagName !== "code" || code.properties.className) return;
+    const [text] = code.children;
+    if (code.children.length !== 1 || text.type !== "text") return;
+    const { children } = lowlight.highlightAuto(text.value);
+    if (children.every((token) => token.type === "text" || token.type === "element")) {
+      code.children = children;
+    }
+  }
+  return visit;
+}
+
 export async function renderHTML(html: string, demo = false) {
   const result = await unified()
     .use(rehypeParse, { fragment: true })
+    .use(highlightAutoBlocks)
     .use(pretty, { theme: { light: "min-light", dark: "min-dark" }, keepBackground: false })
     .use(stringify)
     .process(cleanHTML(html, demo));

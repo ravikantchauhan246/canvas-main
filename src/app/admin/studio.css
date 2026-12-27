@@ -716,18 +716,6 @@ body:has(.studio-modal[open]) {
 .tiptap img.ProseMirror-selectednode {
   outline: 2px solid var(--accent);
 }
-.tiptap :is(.hljs-keyword, .hljs-tag, .hljs-literal, .hljs-number) {
-  color: var(--accent);
-}
-.tiptap :is(.hljs-string, .hljs-title) {
-  color: #157146;
-}
-.dark .tiptap :is(.hljs-string, .hljs-title) {
-  color: #94e6bb;
-}
-.tiptap .hljs-comment {
-  opacity: 0.65;
-}
 .tiptap .selectedCell {
   background: var(--tint);
 }

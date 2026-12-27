@@ -977,6 +977,18 @@ footer a {
 .prose th {
   background: var(--tint);
 }
+.prose pre :is(.hljs-keyword, .hljs-tag, .hljs-literal, .hljs-number) {
+  color: var(--accent);
+}
+.prose pre :is(.hljs-string, .hljs-title) {
+  color: #157146;
+}
+.dark .prose pre :is(.hljs-string, .hljs-title) {
+  color: #94e6bb;
+}
+.prose pre .hljs-comment {
+  opacity: 0.65;
+}
 .prose code [data-line] span {
   color: var(--shiki-light);
 }

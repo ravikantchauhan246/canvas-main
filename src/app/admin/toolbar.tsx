@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 
 const languages = [
-  "plaintext",
   "apex",
   "javascript",
   "typescript",
@@ -30,6 +29,8 @@ const languages = [
   "json",
   "sql",
   "python",
+  "ruby",
+  "php",
   "bash",
   "xml",
   "yaml",
@@ -106,7 +107,7 @@ export default function Toolbar({
         {command(
           SquareCode,
           "Code block",
-          () => chain().toggleCodeBlock({ language: "javascript" }).run(),
+          () => chain().toggleCodeBlock().run(),
           e.isActive("codeBlock"),
         )}
         {command(
@@ -122,11 +123,13 @@ export default function Toolbar({
           Language{" "}
           <select
             aria-label="Code language"
-            value={e.getAttributes("codeBlock").language || "plaintext"}
+            value={e.getAttributes("codeBlock").language ?? ""}
             onChange={(ev) =>
-              chain().updateAttributes("codeBlock", { language: ev.target.value }).run()
+              chain().updateAttributes("codeBlock", { language: ev.target.value || null }).run()
             }
           >
+            <option value="">Auto</option>
+            <option value="plaintext">Plain text</option>
             {languages.map((l) => (
               <option key={l}>{l}</option>
             ))}

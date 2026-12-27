@@ -5,7 +5,7 @@ import Image from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
-import { common, createLowlight } from "lowlight";
+import { lowlight } from "@/lib/blog/highlight.mjs";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -23,8 +23,6 @@ import MediaLibrary from "./media";
 import Toolbar from "./toolbar";
 import { useDraft } from "./use-draft";
 
-const lowlight = createLowlight(common);
-lowlight.registerAlias("java", ["apex"]);
 const extensions = [
   StarterKit.configure({
     heading: { levels: [2, 3] },
