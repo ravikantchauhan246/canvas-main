@@ -46,3 +46,13 @@ The blog disk loads the latest published article from `/api/blog/latest` as it a
 - The monitor lives in `src/components/monitor.tsx` and `src/lib/monitor/`. Supported browsers render the scene in a worker. Other browsers use the same scene on the main thread. Keep the light and dark `public/rc-01*.webp` posters in sync with the initial view at 1100px and the mobile render at 760px. These stills appear during loading and when WebGL 2 is unavailable. Update `public/portfolio.png` if the hero design changes.
 
 See [the design prompt](CODEX-DESIGN-PROMPT.md) for the full brief and browser checks.
+
+## Google Search Console
+
+The public title, description and profile data are defined in `src/lib/seo.ts`. The sitemap at [ravikantchauhan.tech/sitemap.xml](https://ravikantchauhan.tech/sitemap.xml) reads the same public posts as the blog on every request. Publishing, scheduling or unpublishing an article needs no sitemap edit. The article editor’s SEO title and description override its public heading and summary in search metadata.
+
+1. In [Search Console](https://search.google.com/search-console/), add the **Domain** property `ravikantchauhan.tech`. Copy the verification TXT record Google provides.
+2. Add it as a **new** TXT record at the root of the domain in the DNS provider’s dashboard. Use `@` or an empty name according to the provider. Keep all existing records. Select **Verify** in Search Console once DNS has updated. Leave the verification record in place.
+3. Open **Sitemaps**, submit `https://ravikantchauhan.tech/sitemap.xml`, then use **URL Inspection** to test the homepage and request indexing. Check **Performance** for impressions, clicks and queries as data arrives.
+
+Domain verification needs no app configuration. If DNS access is unavailable, add the **URL prefix** property `https://ravikantchauhan.tech/`, select the HTML tag method, and set `GOOGLE_SITE_VERIFICATION` in Vercel Production to just the tag’s `content` value. Redeploy before verifying and leave the variable set.

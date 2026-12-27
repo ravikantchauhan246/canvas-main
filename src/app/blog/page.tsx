@@ -1,13 +1,15 @@
+import { pageMetadata } from "@/lib/seo";
 import { Tags } from "./presentation";
 import Link from "next/link";
 import { ArrowUpRight, ArrowLeft } from "lucide-react";
 import { getBlogPosts, postDate } from "@/data/blog";
 
-export const metadata = {
-  title: "Blog",
-  description: "My thoughts on software development, life, and more.",
-  alternates: { canonical: "/blog" },
-};
+export const metadata = pageMetadata({
+  title: "Salesforce and Software Development Blog",
+  description:
+    "Ravikant Chauhan’s blog about Salesforce, Apex, Lightning Web Components and software development.",
+  path: "/blog",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,7 @@ export default async function BlogPage() {
       <h1>
         Blog<span>.</span>
       </h1>
-      <p className="blog-summary">{metadata.description}</p>
+      <p className="blog-summary">My thoughts on software development, life, and more.</p>
       {posts.length === 0 && <p className="post">No articles published yet.</p>}
       {posts.map(({ slug, metadata: post }) => (
         <Link key={slug} className="post" href={`/blog/${slug}`}>

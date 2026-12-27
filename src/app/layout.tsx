@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/navbar";
-import { DATA } from "@/data/resume";
+import { homeTitle, site } from "@/lib/seo";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
@@ -16,26 +16,10 @@ const inter = localFont({
   variable: "--inter",
 });
 
-const title = `${DATA.name} — Software Developer`;
 export const metadata: Metadata = {
-  metadataBase: new URL(DATA.url),
-  title: { default: title, template: `%s | ${DATA.name}` },
-  description: DATA.description,
-  openGraph: {
-    title,
-    description: DATA.description,
-    url: DATA.url,
-    siteName: DATA.name,
-    locale: "en_US",
-    type: "website",
-    images: [{ url: "/portfolio.png", width: 1200, height: 630, alt: title }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description: DATA.description,
-    images: ["/portfolio.png"],
-  },
+  metadataBase: new URL(site.url),
+  title: { default: homeTitle, template: `%s | ${site.name}` },
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined },
 };
 
 export default function RootLayout({

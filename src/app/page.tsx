@@ -13,6 +13,8 @@ import { Monitor } from "@/components/monitor";
 
 import { portfolio, logoBase } from "@/lib/public-portfolio";
 import { dates, keyText } from "@/lib/portfolio";
+import { JsonLd } from "@/components/json-ld";
+import { homeTitle, pageMetadata, profileSchema } from "@/lib/seo";
 import { DATA } from "@/data/resume";
 
 function Socials() {
@@ -47,7 +49,11 @@ function ResumeLink({ label = "Résumé" }: { label?: string }) {
   );
 }
 
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata = pageMetadata({
+  title: homeTitle,
+  description: DATA.description,
+  path: "/",
+});
 
 export const revalidate = 300;
 
@@ -146,6 +152,7 @@ export default async function Page() {
           </a>
         </footer>
       </section>
+      <JsonLd data={profileSchema({ experience, skills })} />
     </main>
   );
 }

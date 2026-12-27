@@ -1,14 +1,11 @@
+import { site } from "@/lib/seo";
 import { Icons } from "@/components/icons";
 import { HomeIcon, NotebookIcon } from "lucide-react";
 
 export const DATA = {
-  name: "Ravikant Chauhan",
+  ...site,
   initials: "RC",
-  url: "https://ravikantchauhan.tech",
-  location: "Pune, India",
   locationLink: "https://www.google.com/maps/place/pune",
-  description:
-    "Software Developer specializing in Salesforce Lightning Web Components (LWC) and Apex, building scalable and user-friendly business solutions.",
   summary:
     "I’m a Software Developer specializing in Salesforce, with hands-on experience in Lightning Web Components (LWC) and Apex. I enjoy building scalable, efficient, and user-friendly solutions that help businesses streamline processes and deliver better user experiences. Passionate about learning and exploring new technologies, I strive to create impactful applications that solve real-world problems.",
   avatarUrl: "https://avatars.githubusercontent.com/u/53376708?v=4",
