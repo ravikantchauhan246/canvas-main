@@ -1,3 +1,17 @@
+import { ArrowLeft } from "lucide-react";
+import { BlogIcon, BlogLink } from "./blog-link";
+
+export function AllPosts() {
+  return (
+    <BlogLink className="text-link" href="/blog">
+      <BlogIcon>
+        <ArrowLeft size={18} />
+      </BlogIcon>
+      All posts
+    </BlogLink>
+  );
+}
+
 export function Tags({ tags }: { tags?: string[] }) {
   if (!tags?.length) return null;
   return (

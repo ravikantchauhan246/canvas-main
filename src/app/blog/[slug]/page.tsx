@@ -1,8 +1,6 @@
 import { configured } from "@/lib/blog/supabase";
-import { Tags, Cover } from "../presentation";
+import { AllPosts, Tags, Cover } from "../presentation";
 import { ReadTracker } from "../tracker";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { getPost, postDate } from "@/data/blog";
 import { JsonLd } from "@/components/json-ld";
 import { author, pageMetadata, site } from "@/lib/seo";
@@ -46,9 +44,7 @@ export default async function Blog({ params }: Props) {
   return (
     <main className="reading" id="main">
       <JsonLd data={schema} />
-      <Link className="text-link" href="/blog">
-        <ArrowLeft size={18} /> All posts
-      </Link>
+      <AllPosts />
       <h1>
         {title}
         <span>.</span>

@@ -1,0 +1,136 @@
+[role="status"].blog-status,
+[role="status"].blog-link-pending {
+  margin-top: 0;
+}
+
+.blog-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--accent);
+  font: 570 12px/1.4 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.blog-dial {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bg) 61%, var(--tint) 88%, transparent 90%);
+}
+
+.blog-dial > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+}
+
+.blog-dial > svg:last-child {
+  width: 54%;
+  color: var(--ink);
+}
+
+.blog-orbit {
+  color: var(--accent);
+}
+
+.blog-orbit g {
+  transform-origin: center;
+}
+
+.blog-link-pending {
+  display: inline-flex;
+  flex: none;
+}
+
+.blog-link-pending svg {
+  width: 18px;
+  height: 18px;
+}
+
+.post .blog-link-pending svg {
+  width: 24px;
+  height: 24px;
+}
+
+a:has(.blog-link-pending) {
+  cursor: progress;
+}
+
+.reading > .blog-status {
+  margin-top: 42px;
+}
+
+.placeholder-title,
+.placeholder-copy {
+  display: grid;
+  gap: .42em;
+  margin-top: .6em;
+}
+
+.placeholder-title {
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.reading > .placeholder-title {
+  font-size: clamp(50px, 6vw, 86px);
+}
+
+.placeholder-copy {
+  font-size: 18px;
+  gap: .75em;
+  margin-top: 1.4em;
+}
+
+.placeholder-title::before,
+.placeholder-title::after,
+.placeholder-copy::before,
+.placeholder-copy::after,
+.placeholder-cover {
+  content: "";
+  height: .72em;
+  border-radius: .17em;
+  background: color-mix(in srgb, var(--ink) 10%, var(--bg));
+}
+
+.placeholder-title::before {
+  width: 88%;
+}
+
+.placeholder-title::after {
+  width: 56%;
+}
+
+.placeholder-copy::after {
+  width: 73%;
+}
+
+.placeholder-cover {
+  height: auto;
+  aspect-ratio: 1.9;
+  border-radius: 16px;
+  margin-top: 32px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--bg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .blog-orbit g {
+    animation: blog-spin 1s linear infinite;
+  }
+
+  .blog-placeholder {
+    animation: blog-pulse 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes blog-spin {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes blog-pulse {
+  to { opacity: .56; }
+}

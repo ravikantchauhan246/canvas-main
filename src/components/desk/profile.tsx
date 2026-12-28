@@ -1,4 +1,5 @@
 "use client";
+import { Orbit } from "@/app/blog/feedback";
 import { Brand } from "@/components/brand";
 import { Ribbon, useLanyard } from "./lanyard";
 import { useState } from "react";
@@ -65,7 +66,7 @@ export function Profile({
             making it simpler.
           </p>
           <a href="#blog" className="linebtn">
-            Read my blog <ArrowUpRight />
+            Read my blog <ArrowUpRight /> <Orbit />
           </a>
         </div>
         <div className="visual pass-scene">

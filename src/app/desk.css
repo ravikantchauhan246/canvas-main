@@ -1241,6 +1241,39 @@ html:has(#hero) {
   opacity: 0.78;
 }
 /* Writing */
+#blog:not([data-artwork], :target) .post-link .blog-status {
+  display: none;
+}
+a[href="#blog"] .blog-orbit {
+  display: none;
+}
+main:has(#blog:target .writing-scene[aria-busy="true"]) a[href="#blog"] {
+  & > .lucide {
+    display: none;
+  }
+  & > .blog-orbit {
+    display: block;
+  }
+}
+.disk .blog-link-pending {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 50%;
+}
+.disk .blog-link-pending svg {
+  width: 32px;
+  height: 32px;
+}
+.dialog-top .blog-status {
+  height: 40px;
+  font-size: clamp(10px, 2.8vw, 12px);
+}
+.dialog-top .blog-dial {
+  width: 52px;
+}
 #blog {
   background: radial-gradient(
     ellipse 45% 58% at 73% 45%,
@@ -1269,7 +1302,7 @@ html:has(#hero) {
   margin: 36px 0 0;
 }
 .post-link:empty,
-.writing-scene[aria-busy="true"] :is(.sticker, .grip) {
+.writing-scene[aria-busy="true"] .grip {
   visibility: hidden;
 }
 .post-link h3 {
@@ -1505,6 +1538,13 @@ html:has(#hero) {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+.disk-placeholder {
+  width: 100%;
+  height: 13cqw;
+  background:
+    linear-gradient(#34231725 0 0) top left / 86% 5cqw no-repeat,
+    linear-gradient(#34231725 0 0) bottom left / 58% 5cqw no-repeat;
+}
 .fileTitle {
   height: 58%;
   display: flex;
@@ -1537,6 +1577,9 @@ body:has(.reader[open]) {
   border: 1px solid var(--rule);
   border-radius: 22px;
   overscroll-behavior: contain;
+}
+.reader:has(.blog-status) {
+  height: 88dvh;
 }
 .reader::backdrop {
   background: #140a038a;

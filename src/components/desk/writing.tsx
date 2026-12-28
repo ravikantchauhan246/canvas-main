@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BlogIcon, BlogLink } from "@/app/blog/blog-link";
+import { ArticleSkeleton, BlogStatus } from "@/app/blog/feedback";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, CornerDownLeft, X } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -8,7 +9,14 @@ import { Tags, Cover } from "@/app/blog/presentation";
 import { ReadTracker } from "@/app/blog/tracker";
 import { Bars, Kicker, Title } from "./elements";
 
-type Label = { slug: string; title: string; publishedAt: string };
+type Label = {
+  slug: string;
+  title: string;
+  publishedAt: string;
+  date: string;
+  tags?: string[];
+  hasCover: boolean;
+};
 type Post = {
   date: string;
   source: string;
@@ -16,10 +24,12 @@ type Post = {
   metadata: { title: string; tags?: string[]; image?: string; alt?: string };
 };
 
-function Reader({ slug, close }: { slug: string; close: () => void }) {
+function Reader({ latest, close }: { latest: Label; close: () => void }) {
+  const { slug } = latest;
   const dialog = useRef<HTMLDialogElement>(null);
   const [post, show] = useState<Post | null>(null);
   const [failed, fail] = useState(false);
+  const pending = !post && !failed;
   // Close before React removes the dialog so the browser restores focus.
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -60,7 +70,7 @@ function Reader({ slug, close }: { slug: string; close: () => void }) {
     >
       <article>
         <div className="dialog-top">
-          <Brand />
+          {pending ? <BlogStatus>Opening article…</BlogStatus> : <Brand />}
           <button
             onClick={close}
             className="icon-button circle"
@@ -69,11 +79,11 @@ function Reader({ slug, close }: { slug: string; close: () => void }) {
             <X size={20} />
           </button>
         </div>
+        <p className="eyebrow">{post?.date ?? latest.date}</p>
+        <Title>{post?.metadata.title ?? latest.title}</Title>
+        <Tags tags={post ? post.metadata.tags : latest.tags} />
         {post ? (
           <>
-            <p className="eyebrow">{post.date}</p>
-            <Title>{post.metadata.title}</Title>
-            <Tags tags={post.metadata.tags} />
             {post.metadata.image && (
               <Cover src={post.metadata.image} alt={post.metadata.alt || ""} />
             )}
@@ -83,20 +93,27 @@ function Reader({ slug, close }: { slug: string; close: () => void }) {
             />
             {post.track && <ReadTracker slug={slug} />}
           </>
+        ) : failed ? (
+          <p role="alert">This article couldn’t be loaded.</p>
         ) : (
-          <p role="status">
-            {failed ? "This article couldn’t be loaded." : "Opening article…"}
-          </p>
+          <ArticleSkeleton cover={latest.hasCover} />
         )}
-        <Link href={failed ? "/blog" : "/blog/" + slug} className="linebtn">
-          {failed ? "All articles" : "Open on the blog"} <ArrowUpRight />
-        </Link>
+        <BlogLink
+          href={failed ? "/blog" : "/blog/" + slug}
+          className="linebtn"
+          prefetch={false}
+        >
+          {failed ? "All articles" : "Open on the blog"}
+          <BlogIcon>
+            <ArrowUpRight />
+          </BlogIcon>
+        </BlogLink>
       </article>
     </dialog>
   );
 }
 
-function Disk({ label }: { label: Label | null }) {
+function Disk({ label }: { label?: Label | null }) {
   const title = label?.title || "Blog";
   const length = title.length;
   const date = label
@@ -125,7 +142,8 @@ function Disk({ label }: { label: Label | null }) {
       <i className="lock r" />
       <div className="sticker">
         <div className="stickerTop">
-          <span>RC / JOURNAL</span> <span>{label ? "LATEST" : "INDEX"}</span>
+          <span>RC / JOURNAL</span>
+          <span>{label === undefined ? "READING" : label ? "LATEST" : "INDEX"}</span>
         </div>
         <div
           className="fileTitle"
@@ -133,10 +151,14 @@ function Disk({ label }: { label: Label | null }) {
             fontSize: length <= 13 ? "14cqw" : length <= 27 ? "9cqw" : "6.6cqw",
           }}
         >
-          <div>
-            {title}
-            <span>.</span>
-          </div>
+          {label === undefined ? (
+            <div className="disk-placeholder" />
+          ) : (
+            <div>
+              {title}
+              <span>.</span>
+            </div>
+          )}
         </div>
         <div className="footlabel">
           <span>{date}</span>
@@ -154,27 +176,39 @@ export function Writing() {
   const [reading, open] = useState(false);
   useEffect(() => {
     const request = new AbortController();
+    // Start on a jump to Writing, or just before it scrolls into view.
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        fetch("/api/blog/latest", { signal: request.signal })
-          .then((res) => {
-            if (!res.ok) throw new Error();
-            return res.json();
-          })
-          .then((post) => {
-            if (!request.signal.aborted) setLatest(post);
-          })
-          .catch(() => {
-            if (!request.signal.aborted) setLatest(null);
-          });
+        if (entry.isIntersecting) load();
       },
       { rootMargin: "720px" },
     );
-    observer.observe(section.current!);
-    return () => {
+    const jumps = document.querySelectorAll('a[href="#blog"]');
+    function stopWatching() {
       observer.disconnect();
+      jumps.forEach((link) => link.removeEventListener("click", load));
+    }
+    let started = false;
+    function load() {
+      if (started || request.signal.aborted) return;
+      started = true;
+      stopWatching();
+      fetch("/api/blog/latest", { signal: request.signal })
+        .then((res) => {
+          if (!res.ok) throw new Error();
+          return res.json();
+        })
+        .then((post) => {
+          if (!request.signal.aborted) setLatest(post);
+        })
+        .catch(() => {
+          if (!request.signal.aborted) setLatest(null);
+        });
+    }
+    observer.observe(section.current!);
+    jumps.forEach((link) => link.addEventListener("click", load));
+    return () => {
+      stopWatching();
       request.abort();
     };
   }, []);
@@ -196,7 +230,7 @@ export function Writing() {
             along the way.
           </p>
           {latest ? (
-            <Link
+            <BlogLink
               className="post-link"
               href={href}
               onNavigate={preview}
@@ -216,16 +250,23 @@ export function Writing() {
               <div className="go-round">
                 <ArrowUpRight />
               </div>
-            </Link>
+            </BlogLink>
+          ) : latest === undefined ? (
+            <div className="post-link">
+              <BlogStatus>Loading latest article…</BlogStatus>
+            </div>
           ) : (
             <div className="post-link" aria-hidden="true" />
           )}
-          <Link href="/blog" className="linebtn">
-            All articles <ArrowUpRight />
-          </Link>
+          <BlogLink href="/blog" className="linebtn">
+            All articles
+            <BlogIcon>
+              <ArrowUpRight />
+            </BlogIcon>
+          </BlogLink>
         </div>
         <div className="visual writing-scene" aria-busy={latest === undefined}>
-          <Link
+          <BlogLink
             href={href}
             prefetch={false}
             className="disk"
@@ -234,21 +275,24 @@ export function Writing() {
             <span className="visually-hidden">
               {latest ? "Read " + latest.title : "Open blog"}
             </span>
-            <Disk label={latest ?? null} />
-          </Link>
-          <Link
+            <Disk label={latest} />
+            <BlogIcon />
+          </BlogLink>
+          <BlogLink
             className="grip"
             href={href}
             prefetch={false}
             onNavigate={preview}
           >
-            <CornerDownLeft />
+            <BlogIcon>
+              <CornerDownLeft />
+            </BlogIcon>
             {latest ? "Read article" : "Open blog"}
-          </Link>
+          </BlogLink>
         </div>
       </div>
       {latest && reading && (
-        <Reader slug={latest.slug} close={() => open(false)} />
+        <Reader latest={latest} close={() => open(false)} />
       )}
     </section>
   );

@@ -101,18 +101,25 @@ export async function getBlogPosts(limit?: number) {
         b.metadata.publishedAt.localeCompare(a.metadata.publishedAt),
       )
       .slice(0, limit);
-  const query = reader()
-    .from("blog_posts")
-    .select(
-      "slug,published_at,title:content->>title,summary:content->>summary,tags:content->tags",
-    )
-    .order("published_at", { ascending: false });
+  // Only the latest-post preview needs to reserve space for a cover.
+  const fields =
+    "slug,published_at,title:content->>title,summary:content->>summary,tags:content->tags";
+  const posts = reader().from("blog_posts");
+  const query = (
+    limit === 1 ? posts.select(`${fields},cover:content->>cover`) : posts.select(fields)
+  ).order("published_at", { ascending: false });
   const { data, error } = await (limit ? query.limit(limit) : query);
   if (error) throw new Error("Could not load the blog.");
-  return data.map(({ slug, title, summary, published_at, tags }) => ({
-    slug: slug as string,
-    metadata: { title, summary, publishedAt: published_at, tags } as Metadata,
-  }));
+  return data.map((row) => {
+    const { slug, title, summary, published_at, tags } = row;
+    const image = "cover" in row && typeof row.cover === "string" && safeImage(row.cover)
+      ? row.cover
+      : undefined;
+    return {
+      slug: slug as string,
+      metadata: { title, summary, publishedAt: published_at, tags, image } as Metadata,
+    };
+  });
 }
 
 export function postDate(value: string) {

@@ -1012,6 +1012,7 @@ footer a {
 }
 .blog-cover {
   width: 100%;
+  aspect-ratio: auto 1.9;
   max-height: 460px;
   object-fit: cover;
   display: block;
