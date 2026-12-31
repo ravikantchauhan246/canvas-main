@@ -36,6 +36,7 @@ export function usePaperFeed(
       grip: number;
     } | null = null;
     let motion: gsap.core.Animation | undefined;
+    let printing: Animation | undefined;
     let observer: IntersectionObserver | undefined;
 
     function draw() {
@@ -66,29 +67,37 @@ export function usePaperFeed(
     function reset() {
       observer?.disconnect();
       motion?.kill();
+      if (printing) {
+        printing.onfinish = null;
+        printing.cancel();
+        printing = undefined;
+      }
       release();
       Object.assign(bend, rest);
       root.dataset.phase = "ready";
-      if (!engine) sheet.style.removeProperty("transform");
-      engine?.set(sheet, {
-        clearProps: "transform,opacity,--pose,--curl,--crease,--side,--ridge",
-      });
+      for (const property of [
+        "transform",
+        "opacity",
+        "--pose",
+        "--curl",
+        "--crease",
+        "--side",
+        "--ridge",
+      ])
+        sheet.style.removeProperty(property);
     }
 
     function print() {
       reset();
-      if (!engine || reduced.matches) return;
+      if (!engine || reduced.matches || !sheet.animate) return;
       root.dataset.phase = "printing";
-      motion = engine.fromTo(
-        sheet,
-        { yPercent: -102 },
-        {
-          yPercent: 0,
-          duration: 1.04,
-          ease: "steps(40)",
-          onComplete: reset,
-        },
+      // The feed is a fixed series of steps. Only the interactive tear
+      // needs to calculate a new paper pose on each frame.
+      printing = sheet.animate(
+        { transform: ["translateY(-102%)", "translateY(0)"] },
+        { duration: 1040, easing: "steps(40)" },
       );
+      printing.onfinish = reset;
     }
 
     function detach(action: PrintAction) {
@@ -96,11 +105,11 @@ export function usePaperFeed(
       if (!engine || reduced.matches) return afterCut(action);
       // Finish feeding the visible sheet before cutting it. Repeated presses
       // during the feed replace the pending request instead of stacking cuts.
-      if (root.dataset.phase === "printing" && motion) {
-        motion.eventCallback("onComplete", () => {
+      if (printing) {
+        printing.onfinish = () => {
           reset();
           detach(action);
-        });
+        };
         return;
       }
       release();
@@ -204,7 +213,7 @@ export function usePaperFeed(
         },
         { threshold: 0.18 },
       );
-      engine.set(sheet, { yPercent: -102 });
+      sheet.style.transform = "translateY(-102%)";
       observer.observe(root);
     } else {
       print();

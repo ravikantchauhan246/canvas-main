@@ -1,10 +1,42 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { Group, MeshStandardMaterial, Vector3 } from "three";
 import { batch, cable, hardware } from "../src/lib/monitor/geometry.mjs";
 import { flex, cablePath } from "../src/lib/monitor/flex.mjs";
+import { roomLighting } from "../src/lib/monitor/scene.mjs";
 import { nearWire } from "../src/lib/monitor/host.mjs";
 import { consoleApps } from "../src/lib/monitor/apps.mjs";
+
+test("monitor lighting loads all six prefiltered faces without a WebGL bake", () => {
+  const room = readFileSync(
+    new URL("../public/monitor/room-v1.bin", import.meta.url),
+  );
+  const lighting = roomLighting(
+    null,
+    room.buffer.slice(room.byteOffset, room.byteOffset + room.byteLength),
+  );
+  const { texture } = lighting;
+  assert.equal(texture.isPMREMTexture, true);
+  assert.equal(texture.image.length, 6);
+  for (const face of texture.image) {
+    assert.deepEqual(
+      face.mipmaps.map((level) => level.width),
+      [256, 128, 64, 32, 16, 8],
+    );
+    for (const { width, data } of face.mipmaps.slice(2)) {
+      assert.equal(data.length, width * width * 4);
+      assert.ok(data.some((value, i) => i % 4 === 0 && value > 0));
+      for (let i = 0; i < data.length; i += 4) {
+        assert.ok(data[i] < 0x7c00);
+        assert.equal(data[i], data[i + 1]);
+        assert.equal(data[i], data[i + 2]);
+        assert.equal(data[i + 3], 0x3c00);
+      }
+    }
+  }
+  lighting.dispose();
+});
 
 function setup() {
   const mesh = cable(new Group(), new MeshStandardMaterial(), cablePath, 0.087);

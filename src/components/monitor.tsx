@@ -60,6 +60,8 @@ export function Monitor({ cards }: { cards: string[][] }) {
     const controller = new AbortController();
     const { signal } = controller;
     let nearby = false;
+    let scrolling = false;
+    let timer: number;
     let threaded =
       typeof Worker !== "undefined" &&
       typeof HTMLCanvasElement.prototype.transferControlToOffscreen ===
@@ -82,7 +84,7 @@ export function Monitor({ cards }: { cards: string[][] }) {
         if (!scene.current?.ready) release();
         return;
       }
-      if (scene.current) return;
+      if (scene.current || scrolling) return;
       // A transferred canvas cannot be reclaimed. If worker WebGL, fonts or
       // scripts are unsupported, retry once with a fresh local context.
       const canvas = threaded ? document.createElement("canvas") : local;
@@ -101,6 +103,39 @@ export function Monitor({ cards }: { cards: string[][] }) {
         },
       });
     }
+    // The poster is already painted. Don't start compiling WebGL for a
+    // passing view, or keep drawing behind a native scroll gesture.
+    function settle() {
+      clearTimeout(timer);
+      scrolling = false;
+      scene.current?.setScrolling(false);
+      load();
+    }
+    function onScroll() {
+      if (!nearby) return;
+      clearTimeout(timer);
+      if (!scrolling) {
+        scrolling = true;
+        if (scene.current?.ready) scene.current.setScrolling(true);
+        else release();
+      }
+      timer = window.setTimeout(settle, scene.current ? 150 : 600);
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (!nearby || document.hidden) {
+        scrolling = false;
+        load();
+      } else if (scene.current?.ready) {
+        settle();
+      } else {
+        timer = window.setTimeout(settle, 600);
+      }
+    }
+    function interact(event: PointerEvent) {
+      if (event.pointerType !== "touch" && !scrolling && !scene.current)
+        settle();
+    }
     local.addEventListener(
       "webglcontextlost",
       (event) => {
@@ -109,18 +144,25 @@ export function Monitor({ cards }: { cards: string[][] }) {
       },
       { signal },
     );
-    local.addEventListener("webglcontextrestored", load, { signal });
-    document.addEventListener("visibilitychange", load, { signal });
+    local.addEventListener("webglcontextrestored", schedule, { signal });
+    document.addEventListener("visibilitychange", schedule, { signal });
+    window.addEventListener("scroll", onScroll, { signal, passive: true });
+    host.addEventListener("pointermove", interact, { signal, passive: true });
+    host.addEventListener("click", settle, { signal });
+    // On short screens a sliver of the monitor can remain above the pass.
+    // Don't launch WebGL there while someone is reading or dragging the ID.
+    const threshold = 0.25;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        nearby = entry.isIntersecting;
-        load();
+        nearby = entry.intersectionRatio >= threshold;
+        schedule();
       },
-      { rootMargin: "150px" },
+      { threshold },
     );
     observer.observe(host);
     return () => {
       observer.disconnect();
+      clearTimeout(timer);
       controller.abort();
       release();
     };

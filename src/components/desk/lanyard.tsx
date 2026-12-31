@@ -94,11 +94,13 @@ export function useLanyard() {
     const pass = box.querySelector<HTMLElement>(".pass")!;
     const buckle = box.querySelector<HTMLElement>(".buckle")!;
     const strap = box.querySelector<SVGPathElement>("#strap")!;
+    const webbing = box.querySelector<SVGSVGElement>(".webbing")!;
     const marks = box.querySelectorAll(".strap-mark");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const controller = new AbortController();
     const { signal } = controller;
     let physics: Lanyard;
+    let bouncing = false;
     let width = 0,
       frame = 0,
       previous = 0;
@@ -108,6 +110,12 @@ export function useLanyard() {
     function paint() {
       const p = physics.pose();
       card.style.transform = `translate3d(${p.cx * 100}%,${(p.cy / height) * 100}%,0) rotate(${p.rotation}rad)`;
+      if (bouncing) {
+        // The introductory spring only moves vertically. Keep the woven SVG
+        // intact instead of repainting its path and nine marks every frame.
+        webbing.style.transform = `scaleY(${p.stretch})`;
+        return;
+      }
       pass.style.transform =
         Math.abs(p.twist) > 0.0005 && !reduced.matches
           ? `rotateY(${p.twist}rad)`
@@ -125,7 +133,16 @@ export function useLanyard() {
       previous = now;
       paint();
       frame = moving ? requestAnimationFrame(update) : 0;
-      if (!moving && !pointer) delete box.dataset.moving;
+      if (!moving && !pointer) {
+        stopBounce();
+        delete box.dataset.moving;
+      }
+    }
+    function stopBounce() {
+      if (!bouncing) return;
+      bouncing = false;
+      webbing.style.transform = "";
+      webbing.style.willChange = "";
     }
     function play() {
       if (frame) return;
@@ -135,6 +152,7 @@ export function useLanyard() {
     }
     function reset() {
       cancelAnimationFrame(frame);
+      stopBounce();
       frame = 0;
       delete box.dataset.moving;
       if (pointer) {
@@ -159,6 +177,10 @@ export function useLanyard() {
     function down(e: PointerEvent) {
       if (pointer || !width || !e.isPrimary || e.button !== 0) return;
       intro.disconnect();
+      if (bouncing) {
+        stopBounce();
+        paint();
+      }
       const target = e.target as Element;
       const capture = target.closest(".pass") || box;
       capture.setPointerCapture(e.pointerId);
@@ -194,6 +216,11 @@ export function useLanyard() {
       if (!entry.isIntersecting || !width) return;
       intro.disconnect();
       if (reduced.matches || pointer) return;
+      const { y, height } = webbing.viewBox.baseVal;
+      const anchor = (physics.pose().ay * 1000 - y) / height;
+      webbing.style.transformOrigin = `50% ${anchor * 100}%`;
+      webbing.style.willChange = "transform";
+      bouncing = true;
       physics.begin(0, 0, 0);
       physics.pull(0, -0.16, 0.1);
       physics.release(0.1, true);
@@ -214,6 +241,7 @@ export function useLanyard() {
     reduced.addEventListener("change", reset, { signal });
     return () => {
       controller.abort();
+      stopBounce();
       cancelAnimationFrame(frame);
       resize.disconnect();
       intro.disconnect();

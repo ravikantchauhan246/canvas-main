@@ -837,7 +837,8 @@ footer a {
   }
   .hero-inner {
     grid-template-columns: 100%;
-    grid-template-rows: auto auto auto;
+    /* Reserve the social and monitor controls row while HTML streams in. */
+    grid-template-rows: auto auto minmax(40px, auto);
     min-height: min(var(--mobile-height, 100svh), 930px);
     padding: calc(var(--header) + 26px) 0 22px;
     row-gap: 18px;

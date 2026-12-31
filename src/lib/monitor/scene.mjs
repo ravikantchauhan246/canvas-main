@@ -5,9 +5,53 @@ import { flex } from "./flex.mjs";
 import { consoleApps } from "./apps.mjs";
 import { texture } from "./display.mjs";
 
+// scripts/bake-monitor.cjs stores one half float per neutral light sample.
+// Three maps roughness r to mip 5*r*(2-r). Our smoothest finish is 0.24,
+// so levels 0 and 1 only need storage to keep the original LOD numbering.
+export function roomLighting(renderer, room) {
+  const levels = [256, 128, 64, 32, 16, 8];
+  const samples = 6 * (64 ** 2 + 32 ** 2 + 16 ** 2 + 8 ** 2);
+  if (room?.byteLength !== samples * 2) {
+    const env = new RoomEnvironment();
+    const pmrem = new T.PMREMGenerator(renderer);
+    const target = pmrem.fromScene(env, 0.05);
+    env.dispose();
+    pmrem.dispose();
+    return target;
+  }
+  const values = new Uint16Array(room);
+  let cursor = 0;
+  const empty = new Uint16Array(256 * 256 * 4);
+  const faces = Array.from({ length: 6 }, () => ({
+    width: 256,
+    height: 256,
+    mipmaps: levels.map((size, level) => {
+      const length = size * size * 4;
+      const data =
+        level < 2 ? empty.subarray(0, length) : new Uint16Array(length);
+      if (level >= 2) {
+        for (let i = 0; i < length; i += 4) {
+          data[i] = data[i + 1] = data[i + 2] = values[cursor++];
+          data[i + 3] = 0x3c00; // 1.0 in float16
+        }
+      }
+      return { width: size, height: size, data };
+    }),
+  }));
+  const texture = new T.CompressedCubeTexture(
+    faces,
+    T.RGBAFormat,
+    T.HalfFloatType,
+  );
+  texture.colorSpace = T.LinearSRGBColorSpace;
+  texture.isPMREMTexture = true;
+  texture.needsUpdate = true;
+  return { texture, dispose: () => texture.dispose() };
+}
+
 // Rendering and simulation use only canvas APIs available in a dedicated worker.
 // The same implementation also runs locally when OffscreenCanvas is unavailable.
-export function createScene(canvas, options, emit) {
+export function createScene(canvas, options, emit, room) {
   const { mobile, coarse, cards } = options;
   let reduced = options.reduced,
     expanded = false,
@@ -29,13 +73,11 @@ export function createScene(canvas, options, emit) {
     antialias: true,
     alpha: true,
   });
-  const env = new RoomEnvironment(),
-    pmrem = new T.PMREMGenerator(renderer);
-  const lighting = pmrem.fromScene(env, 0.05);
+  const gl = renderer.getContext();
+  let pendingDraw = null;
+  const lighting = roomLighting(renderer, room);
   scene.environment = lighting.texture;
   scene.environmentIntensity = 0.43;
-  env.dispose();
-  pmrem.dispose();
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.toneMappingExposure = 0.875;
   renderer.shadowMap.enabled = true;
@@ -271,6 +313,7 @@ export function createScene(canvas, options, emit) {
       shadowDirty = false;
     }
     renderer.render(scene, camera);
+    pendingDraw = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (options.touch && !expanded) projectWire();
     dirty = false;
   }
@@ -762,6 +805,16 @@ export function createScene(canvas, options, emit) {
     // Keep the frame handle live during the tick so invalidations coalesce.
     const interval = wire.moving || tween || turn || grabbing ? 15 : 31;
     if (dirty || now - last >= interval) {
+      // The monitor and page compositor share the GPU even in a worker.
+      // Poll without waiting. Never queue more frames behind a slow draw.
+      if (pendingDraw) {
+        if (gl.clientWaitSync(pendingDraw, 0, 0) === gl.TIMEOUT_EXPIRED) {
+          frame = requestAnimationFrame(loop);
+          return;
+        }
+        gl.deleteSync(pendingDraw);
+        pendingDraw = null;
+      }
       const elapsed = Math.max(0, (now - time) * 0.001);
       time = last = now;
       advance(Math.min(0.096, elapsed), elapsed);
@@ -793,6 +846,7 @@ export function createScene(canvas, options, emit) {
   function dispose() {
     disposed = true;
     cancelAnimationFrame(frame);
+    if (pendingDraw) gl.deleteSync(pendingDraw);
     key.shadow.dispose();
     lighting.dispose();
     const resources = new Set();

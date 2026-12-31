@@ -1,3 +1,5 @@
+import { loadScene } from "./load.mjs";
+
 // The worker owns its context, textures, physics and render loop. Never transfer
 // frame images through the page or make input wait for a render round trip.
 function emit(type, value) {
@@ -21,10 +23,7 @@ async function start({ canvas, options, fontUrl }) {
       weight: "100 900",
     },
   );
-  const [{ createScene }] = await Promise.all([
-    import("./scene.mjs"),
-    face.load(),
-  ]);
+  const createScene = await loadScene(face.load());
   self.fonts.add(face);
   const scene = createScene(canvas, options, emit);
   self.onmessage = ({ data }) => scene[data.type](data.value);

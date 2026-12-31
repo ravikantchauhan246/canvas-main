@@ -1,3 +1,4 @@
+import { loadScene } from "./load.mjs";
 import { audio } from "./audio.mjs";
 
 // Browsers must decide whether to scroll synchronously at touchstart. The
@@ -44,6 +45,7 @@ export function mountMonitor(
 
   let worker, scene, status, wire, typing;
   let expanded = false,
+    scrolling = false,
     visible = false,
     ready = false;
   function size(el) {
@@ -62,7 +64,7 @@ export function mountMonitor(
     input.focus({ preventScroll: true });
   }
   function syncVisibility() {
-    send("setVisible", visible && !document.hidden);
+    send("setVisible", visible && !document.hidden && (expanded || !scrolling));
   }
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -156,10 +158,9 @@ export function mountMonitor(
     }
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
     if (!gl || gl.isContextLost()) return;
-    const [{ createScene }] = await Promise.all([
-      import("./scene.mjs"),
+    const createScene = await loadScene(
       document.fonts.load('600 48px "JetBrains Mono Variable"').catch(() => []),
-    ]);
+    );
     if (signal.aborted || gl.isContextLost()) return;
     scene = createScene(canvas, options, emit);
     emit("ready");
@@ -303,10 +304,15 @@ export function mountMonitor(
     toggleSpin: () => send("toggleSpin"),
     toggleAudio: async () => send("setAudio", await player.toggle()),
     powerSwitch: () => send("powerSwitch"),
+    setScrolling(value) {
+      scrolling = value;
+      syncVisibility();
+    },
     moveTo(slot, full) {
       if (!ready) return;
       input.blur();
       expanded = full;
+      syncVisibility();
       slot.append(canvas, input, report);
       send("moveTo", { full, size: size(canvas) });
       focusCanvas();
